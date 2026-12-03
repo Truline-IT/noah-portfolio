@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sound Lab">
+<meta name="theme-color" content="#8e7bff">
+<title>Noah's Sound Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%94%8A%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2c1f4a;--sh:#c9b8f0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);background:linear-gradient(#ffd9f3,#d8c9ff 45%,#9d8cff);touch-action:manipulation}
+button{font-family:inherit;cursor:pointer;border:none;padding:0;color:inherit}
+#hud{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+.round{width:72px;height:72px;border-radius:24px;background:#fff;font-size:36px;box-shadow:0 7px 0 var(--sh),0 10px 18px rgba(0,0,0,.12)}
+.round:active{transform:translateY(6px);box-shadow:0 1px 0 var(--sh)}
+.coins{display:flex;align-items:center;gap:8px;background:linear-gradient(#fff7c2,#ffd84a);font-weight:700;font-size:34px;padding:8px 24px 8px 14px;border-radius:40px;box-shadow:0 7px 0 #d69e00;border:4px solid #fff;color:#6b4200}
+.coins.bump{animation:bump .4s}@keyframes bump{50%{transform:scale(1.25)}}
+.screen{position:fixed;inset:0;display:none;overflow-y:auto;padding:96px 14px 80px}
+.screen.on{display:block;animation:fade .35s}@keyframes fade{from{opacity:0;transform:scale(.97)}}
+.wrap{max-width:900px;margin:0 auto;text-align:center}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-40px) scale(1.12)}}
+@keyframes buzz{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,-1px)}}
+.wig{animation:wig .45s 2}.buzz{animation:buzz .08s 10}
+.big{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:80px;padding:12px 30px;border-radius:30px;border:5px solid #fff;font-size:28px;font-weight:700;color:#fff;box-shadow:0 9px 0 rgba(0,0,0,.2),0 14px 22px rgba(0,0,0,.12);margin:6px}
+.big:active{transform:translateY(7px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.big[disabled]{opacity:.4;pointer-events:none}
+.green{background:linear-gradient(#7dffa8,#1fc764);color:#064d22}.pink{background:linear-gradient(#ffb0cb,#ff4f8b)}.purple{background:linear-gradient(#c6a8ff,#8e5cff)}.gold{background:linear-gradient(#ffe46b,#ffb300);color:#5a3500}.blue{background:linear-gradient(#8ee8ff,#2a9df4)}.gray{background:linear-gradient(#f3f0fa,#d6d0e6);color:#4a4060}
+.huge{font-size:42px;min-height:104px;padding:16px 56px;border-radius:40px}
+.pulse{animation:pulse 1.2s infinite}
+.ear{width:64px;height:64px;border-radius:50%;background:#ffd84a;font-size:32px;box-shadow:0 6px 0 #d69e00;flex:0 0 auto}
+.ear:active{transform:translateY(5px);box-shadow:0 1px 0 #d69e00}
+.ask{display:inline-flex;align-items:center;gap:12px;background:#fff;border-radius:34px;padding:10px 12px 10px 24px;font-size:clamp(22px,4.6vw,32px);font-weight:700;box-shadow:0 8px 0 var(--sh);margin-bottom:12px;text-align:left}
+.ttl{font-size:clamp(54px,12vw,104px);font-weight:700;line-height:.95;color:#fff;text-shadow:0 6px 0 #ff4f8b,0 12px 0 #8e2a6b,0 18px 26px rgba(0,0,0,.25);animation:bob 3s ease-in-out infinite}
+.panel{background:#fff;border-radius:34px;padding:18px;box-shadow:0 10px 0 var(--sh);margin:12px 0}
+.txt{font-size:clamp(21px,4.2vw,29px);font-weight:600;line-height:1.35}
+.star{width:min(300px,70vw);border-radius:24px;border:5px solid #fff;box-shadow:0 8px 0 var(--sh)}
+.tag{display:inline-block;background:#8e5cff;color:#fff;font-size:18px;font-weight:700;border-radius:14px;padding:3px 12px;margin-bottom:6px}
+/* map */
+#lab{border-radius:40px;background:linear-gradient(#5b3fd0,#2e1f7a);border:6px solid #fff;box-shadow:0 12px 0 #3a2a8a;padding:22px 14px 14px;max-width:min(680px,max(330px,82vh));margin:0 auto}
+.lots{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 14px}
+.lot{position:relative;aspect-ratio:1;border-radius:28px;background:linear-gradient(#fffbe9,#ffe9a8);border:5px solid #fff;box-shadow:0 8px 0 #c98f1f;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:clamp(14px,3.3vw,20px);line-height:1.1;padding:6px;color:var(--ink)}
+.lot .i{font-size:clamp(36px,9.5vw,64px);line-height:1.15}
+.lot .num{position:absolute;top:-12px;left:-12px;width:40px;height:40px;border-radius:50%;background:#ff4f8b;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;border:3px solid #fff}
+.lot .ls{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:#fff;color:#8e5cff;font-size:13px;padding:1px 9px;border-radius:10px;white-space:nowrap;border:2px solid #d8c9ff}
+.lot.done .num{background:#2ecc71}
+.lot.lock{background:#e9e4f5;box-shadow:0 8px 0 #a99cc8;color:#7a7090}.lot.lock .i{opacity:.55}
+.lot.cur{box-shadow:0 8px 0 #c98f1f,0 0 0 7px rgba(255,255,255,.8),0 0 34px 12px #fff59d;animation:pulse 1.4s infinite;z-index:2}
+.lot .flag{position:absolute;top:-16px;right:-10px;font-size:34px}
+.lot .owl{position:absolute;top:-22px;right:-14px;font-size:clamp(34px,7vw,46px);animation:bob 1.6s ease-in-out infinite}
+.lot.final{grid-column:1/-1;aspect-ratio:auto;flex-direction:row;gap:14px;min-height:110px;font-size:clamp(20px,4.4vw,28px)}
+.stageBox{position:relative;margin-top:24px;background:linear-gradient(#ff6fa8,#b43a8c);border-radius:22px 22px 8px 8px;padding:12px 6px 8px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:4px;border:4px solid #fff}
+.stageBox::after{content:'';position:absolute;left:-4px;right:-4px;bottom:-16px;height:12px;background:#7a3b16;border-radius:0 0 8px 8px}
+.deco{font-size:clamp(28px,7vw,46px);filter:grayscale(1);opacity:.35;transform:scale(.8);transition:transform .6s cubic-bezier(.5,-.6,.5,1.8),opacity .6s,filter .6s;background:none}
+.deco.on{filter:none;opacity:1;transform:scale(1)}
+.deco.next{opacity:.7;filter:grayscale(.3);animation:pulse 1.2s infinite}
+#mk{margin-top:26px;background:#fff;border-radius:28px;padding:14px 16px;box-shadow:0 8px 0 var(--sh);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+#mk .ic{font-size:54px}#mk .tx{font-size:clamp(20px,4.4vw,28px);font-weight:700;text-align:left;flex:1;min-width:180px}
+#mk .cost{font-size:.8em;color:#b07a00}
+/* stage pages */
+.dots{display:flex;gap:6px;justify-content:center;margin:2px 0 10px}.dots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.6);border:2px solid #fff}.dots i.on{background:#ff4f8b}.dots i.done{background:#2ecc71}
+.navrow{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative;background:#fff;border-radius:28px;border:6px solid #fff;padding:12px 6px;box-shadow:0 9px 0 var(--sh);font-size:21px;font-weight:700}
+.card .e{display:block;font-size:60px;line-height:1.15}
+.card.sel{border-color:#2ecc71;background:#e8fff0;box-shadow:0 9px 0 #19a35a}
+.card.sel::after{content:'✅';position:absolute;top:-14px;right:-8px;font-size:32px}
+.card:active{transform:translateY(5px)}
+.choice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.opt{background:#fff;border:5px solid #e4dcf7;border-radius:24px;padding:10px 16px;font-size:clamp(20px,4vw,26px);font-weight:700;box-shadow:0 6px 0 var(--sh);min-width:130px}
+.opt .e{font-size:40px;display:block}
+.opt.sel{border-color:#ff4f8b;background:#ffe3ee;box-shadow:0 6px 0 #d0306b}
+.opt:active{transform:translateY(5px)}
+.row{display:flex;align-items:center;gap:12px;background:#fff;border-radius:26px;padding:12px;margin:12px 0;box-shadow:0 7px 0 var(--sh);text-align:left;flex-wrap:wrap}
+.row .e{font-size:50px;flex:0 0 auto}.row .t{flex:1;font-size:clamp(20px,4vw,26px);font-weight:700;min-width:140px}
+.ordC{display:block;width:100%;text-align:left;background:#fff;border-radius:22px;padding:14px 18px;margin:10px 0;box-shadow:0 6px 0 var(--sh);font-size:clamp(20px,4vw,26px);font-weight:600;border:5px solid #fff}
+.ordC b{display:inline-block;width:42px;height:42px;line-height:42px;text-align:center;border-radius:50%;background:#2ecc71;color:#fff;margin-right:10px}
+.ordC.used{background:#e8fff0;border-color:#2ecc71}
+/* writing */
+.detail{background:#fff;border-radius:30px;padding:16px;box-shadow:0 9px 0 var(--sh);text-align:left;margin:12px 0}
+.detail h3{margin:0 0 8px;font-size:clamp(22px,4.6vw,30px);display:flex;align-items:center;gap:10px}
+.starters{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.starter{background:linear-gradient(#8ee8ff,#2a9df4);color:#fff;font-weight:700;font-size:clamp(19px,3.8vw,25px);border-radius:22px;padding:12px 18px;border:4px solid #fff;box-shadow:0 6px 0 #1f7fc2}
+.starter:active{transform:translateY(5px);box-shadow:0 1px 0 #1f7fc2}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:clamp(22px,4.6vw,30px);font-weight:600;background:#fffbe9;border-radius:22px;padding:12px;border:4px dashed #ffc94a}
+.line .st{color:#1f6fb8;font-weight:700}
+.line textarea{flex:1 1 100%;min-width:200px;resize:none;line-height:1.3;font:inherit;font-size:clamp(22px,4.6vw,30px);border:4px solid #2a9df4;border-radius:18px;padding:8px 12px;-webkit-user-select:text;user-select:text;color:var(--ink);background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#fff3c4;border:3px solid #ffd84a;border-radius:18px;padding:6px 12px;font-size:20px;font-weight:700}
+.msg{margin-top:10px;font-size:clamp(19px,3.8vw,25px);font-weight:700;min-height:1.3em}
+.msg.bad{color:#d0352b}.msg.ok{color:#139c4b}
+.okText{font-size:clamp(21px,4.4vw,28px);font-weight:600;background:#e8fff0;border-radius:18px;padding:10px 14px;margin:8px 0}
+.hint{font-size:18px;font-weight:600;opacity:.75;margin-top:4px}
+/* drawing */
+.pad{background:#fff;border-radius:28px;padding:10px;box-shadow:0 9px 0 var(--sh)}
+.pad canvas{width:100%;aspect-ratio:4/3;border:4px dashed #d8c9ff;border-radius:18px;touch-action:none;display:block;background:#fff}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px}
+.pc{width:46px;height:46px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #ccc}
+.pc.sel{box-shadow:0 0 0 5px #2c1f4a}
+.pb{min-width:52px;height:52px;border-radius:16px;background:#f3f0fa;font-size:26px;padding:0 8px;box-shadow:0 4px 0 var(--sh)}
+.pb.sel{background:#ffd84a}
+/* table */
+table.data{border-collapse:collapse;width:100%;background:#fff;border-radius:18px;overflow:hidden;font-size:clamp(16px,3.4vw,22px);font-weight:700}
+table.data th{background:#8e5cff;color:#fff;padding:8px 4px}
+table.data td{border:2px solid #e4dcf7;padding:8px 4px;text-align:center}
+table.data td:first-child{text-align:left}
+/* band */
+.bandBox{background:#fffbe9;border-radius:24px;border:4px dashed #ffd84a;padding:6px}
+.bandBox svg{width:100%;height:auto;display:block}
+/* waves */
+.travel{position:relative;height:150px;background:#eaf6ff;border-radius:24px;overflow:hidden;margin:10px 0}
+.travel .src,.travel .dst{position:absolute;top:30px;font-size:76px}.travel .src{left:12px;animation:buzz .08s infinite}.travel .dst{right:12px}
+.travel .wv{position:absolute;left:90px;top:30px;width:60px;height:90px;border-right:7px solid #8e5cff;border-radius:0 60px 60px 0;opacity:0;animation:wv 1.8s linear infinite}
+@keyframes wv{0%{transform:translateX(0);opacity:1}100%{transform:translateX(calc(min(820px,92vw) - 260px));opacity:.15}}
+/* check */
+.check{display:flex;align-items:center;gap:12px;background:#fff;border-radius:24px;padding:12px;margin:10px 0;box-shadow:0 6px 0 var(--sh);text-align:left;font-size:clamp(18px,3.6vw,24px);font-weight:600}
+.check .s{font-size:40px;flex:0 0 auto}.check .t{flex:1}
+.check .big{min-height:60px;font-size:20px;padding:6px 16px;margin:0}
+.port{text-align:left;background:#fff;border-radius:30px;padding:18px;box-shadow:0 9px 0 var(--sh)}
+.port h3{margin:14px 0 4px;color:#8e5cff;font-size:24px}.port p,.port li{font-size:21px;margin:4px 0}.port img{max-width:100%;max-height:260px;border:3px solid #eee;border-radius:12px}
+/* overlay */
+.ov{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(40,20,80,.5);padding:16px}
+.ov.on{display:flex;animation:fade .3s}
+.box{background:#fff;border-radius:44px;padding:26px 34px;text-align:center;box-shadow:0 12px 0 var(--sh);animation:popin .5s cubic-bezier(.3,1.6,.6,1);max-width:540px}
+@keyframes popin{from{transform:scale(.3)}}
+.box .bi{font-size:110px;animation:jump .9s infinite}.box h2{font-size:36px;margin:8px 0 18px}
+.fx{position:fixed;pointer-events:none;z-index:90;font-size:36px;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:85}
+#reset{position:fixed;right:10px;bottom:10px;z-index:46;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.5);font-size:20px}
+#printArea{display:none}
+@media print{
+ body{background:#fff;overflow:visible;height:auto}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block;font-family:Arial,sans-serif;color:#000;padding:6px 18px}
+ #printArea h1{font-size:24px;text-align:center;text-decoration:underline;margin:0 0 4px}
+ #printArea .nm{text-align:center;font-size:18px;margin-bottom:10px}
+ #printArea h2{font-size:19px;margin:16px 0 4px}
+ #printArea h4{font-size:16px;margin:10px 0 4px}
+ #printArea p,#printArea li{font-size:18px;line-height:1.5;margin:2px 0}
+ #printArea img{max-width:70%;max-height:300px;border:1px solid #999}
+ #printArea table{border-collapse:collapse;width:100%;font-size:16px}
+ #printArea td,#printArea th{border:1px solid #000;padding:6px;text-align:center}
+ #printArea td:first-child,#printArea th:first-child{text-align:left}
+ #printArea .brk{page-break-before:always}
+}
+</style>
+</head>
+<body>
+<div id="hud" style="display:none"><button class="round" id="mapBtn" aria-label="Lab map">🗺️</button><div class="coins" id="coins">🪙 <span id="cn">0</span></div><button class="round" id="muteBtn" aria-label="Sound">🔊</button></div>
+<button id="reset" aria-label="Grown-ups menu">⚙️</button>
+
+<section class="screen on" id="title"><div class="wrap">
+  <div class="ttl">SOUND<br>LAB</div>
+  <div style="font-size:110px;margin:10px 0;animation:jump 1.2s infinite">🦉</div>
+  <img class="star" src="img/star-ask.jpg" alt="Think like a scientist star: Ask, Observe, Plan, Conduct, Reflect">
+  <div style="margin-top:18px"><button class="big green huge pulse" id="playBtn">▶ PLAY</button></div>
+  <div id="verTag" style="margin-top:14px;font-size:15px;font-weight:600;opacity:.6"></div>
+</div></section>
+
+<section class="screen" id="map"><div class="wrap">
+  <div class="ask"><span id="mapAsk">Tap the glowing room!</span> <button class="ear" id="mapEar">👂</button></div>
+  <div id="lab"></div>
+  <div id="mk"></div>
+</div></section>
+
+<section class="screen" id="st"><div class="wrap">
+  <div class="ask"><span id="stAsk"></span> <button class="ear" id="stEar">👂</button></div>
+  <div class="dots" id="dots"></div>
+  <div id="sb"></div>
+</div></section>
+
+<div class="ov" id="ov"><div class="box"><div class="bi" id="ovIc">🏆</div><h2 id="ovTx"></h2><button class="big green" id="ovOk">GO! ➜</button></div></div>
+<canvas id="conf"></canvas>
+<div id="printArea"></div>
+
+<script>
+const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='soundLab_noah_v1';
+const FRESH=()=>({coins:0,done:[0,0,0,0,0,0,0],pg:[0,0,0,0,0,0,0],mk:0,muted:false,buzz:{},items:[],custom:null,draw:{},mat:[],acts:{},order:[],pred:{},res:{},w:{},told:false,talked:false,quiz:{},crab:[],crabDone:false,okWords:[]});
+let S;try{S=Object.assign(FRESH(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=FRESH()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- sound + voice ---------- */
+let AC=null;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type='sine',vol=.2,t0=0,f2,force){const a=ac();if(!a||(S.muted&&!force))return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+function noise(d,vol=.3,t0=0,hp=0){const a=ac();if(!a||S.muted)return;const n=a.sampleRate*d,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n)**2;const s=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();f.type=hp?'highpass':'lowpass';f.frequency.value=hp||900;s.buffer=b;g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start(a.currentTime+t0)}
+function sfx(n){({pop:()=>tone(450,.14,'sine',.35,0,1200),coin:()=>{tone(988,.08,'square',.1);tone(1319,.25,'square',.1,.08)},yay:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.22,i*.1)),boing:()=>tone(200,.4,'sine',.3,0,500),build:()=>[392,523,659].forEach((f,i)=>tone(f,.18,'triangle',.2,i*.09))}[n]||(()=>{}))()}
+let VOICE=null;function pickVoice(){if(!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices();for(const p of['Samantha','Google US English','Microsoft Aria','Microsoft Jenny','Karen','Microsoft Zira']){const v=vs.find(v=>v.name.includes(p));if(v){VOICE=v;return}}VOICE=vs.find(v=>/^en/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+let sT=null;function say(t){if(!('speechSynthesis' in window)||!t)return;clearTimeout(sT);speechSynthesis.cancel();sT=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);if(VOICE)u.voice=VOICE;u.lang=VOICE?VOICE.lang:'en-US';u.rate=.82;u.pitch=1.1;speechSynthesis.speak(u)},60)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){ac();say(b.dataset.say)}});
+
+/* ---------- fx ---------- */
+function burst(x,y,ch=['✨','⭐','🪙'],n=12){for(let i=0;i<n;i++){const p=document.createElement('div');p.className='fx';p.textContent=ch[i%ch.length];const a=Math.random()*6.28,r=70+rnd(100);p.style.left=x+'px';p.style.top=y+'px';p.style.setProperty('--dx',Math.cos(a)*r+'px');p.style.setProperty('--dy',Math.sin(a)*r+'px');document.body.appendChild(p);setTimeout(()=>p.remove(),950)}}
+const cv=$('#conf'),cx=cv.getContext('2d');let parts=[],raf=null;
+function confetti(){cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<140;i++)parts.push({x:rnd(cv.width),y:-rnd(cv.height/2),vx:Math.random()*3-1.5,vy:2+Math.random()*4,r:0,vr:Math.random()*.3,s:8+rnd(8),c:['#ff4f8b','#ffd84a','#2ecc71','#2a9df4','#8e5cff'][i%5]});if(!raf)raf=requestAnimationFrame(loop)}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()});parts=parts.filter(p=>p.y<cv.height+20);raf=parts.length?requestAnimationFrame(loop):(cx.clearRect(0,0,cv.width,cv.height),null)}
+function hud(){$('#cn').textContent=S.coins;$('#muteBtn').textContent=S.muted?'🔇':'🔊'}
+function addCoins(n,x,y){S.coins+=n;save();hud();sfx('coin');const c=$('#coins');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');burst(x??innerWidth/2,y??innerHeight/2)}
+const coinAt=(el,n)=>{const r=el.getBoundingClientRect();addCoins(n,r.x+r.width/2,r.y)};
+let ovCb=null;function showOv(ic,tx,sp,cb){$('#ovIc').textContent=ic;$('#ovTx').textContent=tx;$('#ov').classList.add('on');sfx('yay');confetti();say(sp||tx);ovCb=cb}
+$('#ovOk').onclick=()=>{$('#ov').classList.remove('on');const c=ovCb;ovCb=null;c&&c()};
+
+/* ---------- things to test (from around the house) ---------- */
+const ITEMS={
+ pot:{n:'pot and spoon',sh:'pot',e:'🍲',w:['pot','pots','pan','spoon'],acts:['hit','tap'],with:' with a spoon',need:['spoon']},
+ box:{n:'rubber band box',sh:'rubber band box',e:'📦',w:['box','rubber band','rubber bands','band','bands'],acts:['pluck','strum'],need:['bands']},
+ glass:{n:'glass of water',sh:'glass',e:'🥛',w:['glass','glasses','water'],acts:['tap'],with:' gently with a spoon',need:['spoon','water']},
+ paper:{n:'paper',sh:'paper',e:'📄',w:['paper'],acts:['crinkle','shake']},
+ pillow:{n:'pillow',sh:'pillow',e:'🛏️',w:['pillow','pillows','cushion'],acts:['tap','hit']},
+ can:{n:'can drum',sh:'can',e:'🥫',w:['can','drum','oatmeal'],acts:['tap','hit'],with:' with a pencil',need:['pencil']},
+ keys:{n:'keys',sh:'keys',e:'🔑',w:['keys','key'],acts:['shake']},
+ shaker:{n:'rice shaker',sh:'shaker',e:'🧴',w:['bottle','shaker','rice'],acts:['shake'],need:['rice']},
+ bell:{n:'bell',sh:'bell',e:'🔔',w:['bell','bells'],acts:['ring','shake']},
+ cup:{n:'plastic cup',sh:'cup',e:'🥤',w:['cup','cups','plastic'],acts:['tap','blow']}};
+const ACTS={hit:['Hit','🥁'],tap:['Tap','👆'],pluck:['Pluck','🎸'],strum:['Strum','🤘'],crinkle:['Crinkle','🤲'],shake:['Shake','🫨'],ring:['Ring','🔔'],blow:['Blow across','💨'],drop:['Drop','⬇️']};
+const item=id=>id==='custom'?S.custom:ITEMS[id];
+const myItems=()=>S.items.filter(id=>item(id));
+const actLine=id=>{const it=item(id),a=S.acts[id]||it.acts[0];return `${ACTS[a][0]} the ${it.sh}${it.with&&a!=='shake'?it.with:''}.`};
+const TOOLS={spoon:['spoon','🥄'],pencil:['pencil','✏️'],bands:['rubber bands','➰'],water:['water','💧'],rice:['rice','🍚'],chart:['my chart and a crayon','📝'],ears:['my ears','👂'],hands:['my hands','✋'],car:['toy car','🚗']};
+
+/* ---------- screens + stages ---------- */
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function clearT(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[];cancelAnimationFrame(bandRaf)}
+function show(id){clearT();$$('.screen').forEach(s=>s.classList.remove('on'));$('#'+id).classList.add('on');$('#'+id).scrollTop=0;$('#hud').style.display=id==='title'?'none':'flex';if(id==='map')mapInit()}
+$('#mapBtn').onclick=()=>{sfx('pop');show('map')};$('#muteBtn').onclick=()=>{S.muted=!S.muted;save();hud();if(S.muted&&'speechSynthesis' in window)speechSynthesis.cancel()};
+$('#playBtn').onclick=()=>{ac();sfx('yay');say("Hoo hoo! I'm Professor Owl! Welcome to the Sound Lab. Scientists ask questions, observe, plan, test, and think about what they learned. Let's find out how sounds are made!");show('map')};
+
+const LOTS=[
+ {n:'Feel the Buzz',i:'🐝',b:'🎵',ls:'Lesson 5'},
+ {n:'Ask a Question',i:'❓',b:'🎤',ls:'Lesson 5'},
+ {n:'Treasure Hunt',i:'🔍',b:'🧺',ls:'Lesson 6'},
+ {n:'Make a Plan',i:'📝',b:'📋',ls:'Lesson 6'},
+ {n:'Test It!',i:'🥁',b:'🔬',ls:'Lesson 7'},
+ {n:'What I Learned',i:'💡',b:'🧠',ls:'Lesson 8'},
+ {n:'Science Fair',i:'🏆',b:'🏆',ls:'Lesson 9'}];
+const open=i=>i===0||S.done[i-1]||S.done[i];
+function finish(i,msg){const first=!S.done[i];S.done[i]=1;S.pg[i]=0;save();if(first)addCoins(20);sfx('build');showOv(LOTS[i].b,msg,msg,()=>show('map'))}
+
+/* concert stage makeover (spend coins) */
+const MK=[
+ {ic:'🎤',n:'Microphone',cost:10,play:()=>{[523,659,784].forEach((f,i)=>tone(f,.25,'sine',.25,i*.2))},line:'A microphone! It makes your voice louder.'},
+ {ic:'🥁',n:'Drum set',cost:15,play:()=>{tone(110,.3,'sine',.6,0,50);noise(.15,.4,.25,3000);tone(110,.3,'sine',.6,.5,50);noise(.15,.4,.75,3000)},line:'Boom boom! The drum skin vibrates when you hit it.'},
+ {ic:'🎸',n:'Guitar',cost:15,play:()=>{[196,247,294,392].forEach((f,i)=>tone(f,1.2,'triangle',.18,i*.05))},line:'A guitar! Its strings vibrate. Tight strings make high sounds.'},
+ {ic:'🎹',n:'Keyboard',cost:20,play:()=>{[262,330,392,523,392,330,262].forEach((f,i)=>tone(f,.25,'square',.08,i*.15))},line:'A keyboard! Low notes on one side, high notes on the other.'},
+ {ic:'🎺',n:'Trumpet',cost:20,play:()=>{[392,392,523].forEach((f,i)=>tone(f,.3,'sawtooth',.1,i*.3))},line:'Toot toot! In a trumpet, the air vibrates.'},
+ {ic:'💡',n:'Stage lights',cost:25,play:()=>{[1047,1319,1568,2093].forEach((f,i)=>tone(f,.15,'sine',.12,i*.08))},line:'Stage lights! Now the band can see.'},
+ {ic:'🔊',n:'Big speakers',cost:25,play:()=>{tone(60,.8,'sine',.7,0,45)},line:'Big speakers! A speaker vibrates to push sound through the air.'},
+ {ic:'🎆',n:'Fireworks show',cost:30,play:()=>{noise(.6,.5,0);noise(.6,.4,.4);confetti()},line:'Fireworks! The Sound Lab concert is ready!'}];
+function mapInit(){hud();const cur=S.done.indexOf(0);
+ $('#lab').innerHTML=`<div class="lots">${LOTS.map((l,i)=>`<button class="lot ${open(i)?'':'lock'} ${S.done[i]?'done':''} ${i===cur?'cur':''} ${i===6?'final':''}" data-i="${i}"><span class="num">${i+1}</span><span class="i">${S.done[i]?l.b:open(i)?l.i:'🔒'}</span><span>${l.n}</span><span class="ls">${l.ls}</span>${S.done[i]?'<span class="flag">⭐</span>':''}${i===cur?'<span class="owl">🦉</span>':''}</button>`).join('')}</div>
+  <div class="stageBox">${MK.map((m,i)=>`<button class="deco ${i<S.mk?'on':''} ${i===S.mk?'next':''}" data-d="${i}">${m.ic}</button>`).join('')}</div>`;
+ $$('.lot').forEach(b=>b.onclick=()=>{ac();const i=+b.dataset.i;if(!open(i)){sfx('boing');b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),900);say(`That room is locked. Finish number ${cur+1} first, ${LOTS[cur].n}!`);return}
+  sfx('pop');burst(b.getBoundingClientRect().x+b.offsetWidth/2,b.getBoundingClientRect().y+b.offsetHeight/2,['🎵','🎶','⭐'],8);setTimeout(()=>goStage(i),400)});
+ $$('.deco').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;if(i<S.mk){ac();MK[i].play();b.classList.remove('buzz');void b.offsetWidth;b.classList.add('buzz')}});
+ const k=mkDraw();let line;
+ if(k&&k.can)line=`You have ${S.coins} coins! Tap BUY IT to get the ${k.m.n.toLowerCase()} for the concert stage!`;
+ else if(cur<0)line='You did every room! Tap number 7, the Science Fair, any time to print your portfolio.';
+ else if(cur===0&&S.coins===0)line='Tap number 1, the glowing room, to start. Earn coins to build a concert stage!';
+ else line=`Tap number ${cur+1}, ${LOTS[cur].n}!`;
+ $('#mapAsk').textContent=cur<0?'All done! 🎉':`Tap number ${cur+1}!`;$('#mapEar').onclick=()=>say(line);later(()=>say(line),300)}
+function mkDraw(){const m=MK[S.mk],box=$('#mk');
+ if(!m){box.innerHTML='<span class="ic">🏆</span><span class="tx">The concert stage is all done! Tap the instruments to play them.</span>';return null}
+ const can=S.coins>=m.cost;
+ box.innerHTML=`<span class="ic">${m.ic}</span><span class="tx">${m.n}<br><span class="cost">Costs 🪙 ${m.cost}</span></span><button class="ear" data-say="${m.n}. It costs ${m.cost} coins.">👂</button>${can?'<button class="big gold pulse" id="mkGo" style="margin:0">BUY IT!</button>':''}`;
+ if(can)$('#mkGo').onclick=()=>{ac();S.coins-=m.cost;S.mk++;save();hud();sfx('coin');const i=S.mk-1;mapInit();const d=$(`[data-d="${i}"]`);if(d){const r=d.getBoundingClientRect();burst(r.x+r.width/2,r.y+r.height/2,['🎵','✨','⭐'],14)}m.play();later(()=>say(m.line),700)};
+ return {m,can}}
+
+/* stage engine: each stage is a list of pages */
+let SI=0;
+function goStage(i){SI=i;if(i>=2&&i<=5&&!myItems().length&&i!==2){say('First, find your things in the Treasure Hunt!');i=2;SI=2}show('st');renderPage()}
+function pages(){return PAGES[SI]}
+function renderPage(){clearT();const P=pages();let p=S.pg[SI]||0;if(p>=P.length)p=0;S.pg[SI]=p;
+ $('#dots').innerHTML=P.map((_,k)=>`<i class="${k<p?'done':k===p?'on':''}"></i>`).join('');
+ $('#sb').innerHTML='';$('#st').scrollTop=0;P[p]()}
+let DIR=1;
+function next(){DIR=1;S.pg[SI]=(S.pg[SI]||0)+1;save();if(S.pg[SI]>=pages().length){finish(SI,FIN[SI]);return}renderPage()}
+function back(){DIR=-1;if((S.pg[SI]||0)>0){S.pg[SI]--;save();renderPage()}else show('map')}
+function head(t,sp){$('#stAsk').textContent=t;$('#stEar').onclick=()=>say(sp||t)}
+function nav(ok,label='NEXT ➜'){return `<div class="navrow"><button class="big gray" id="bk">◀ BACK</button><button class="big green ${ok?'pulse':''}" id="nx" ${ok?'':'disabled'}>${label}</button></div>`}
+function wireNav(){$('#bk').onclick=()=>{ac();sfx('pop');back()};$('#nx').onclick=()=>{ac();sfx('pop');next()}}
+const enableNext=()=>{const n=$('#nx');if(n){n.disabled=false;n.classList.add('pulse')}};
+function starPage(img,title,lines,sp){return ()=>{head(title,sp);$('#sb').innerHTML=`<div class="panel"><div class="tag">Think like a scientist</div><br><img class="star" src="img/star-${img}.jpg" alt="${img} star"><div class="txt" style="margin-top:12px">${lines}</div></div>${nav(true,"LET'S GO! ➜")}`;wireNav();say(sp)}}
+const FIN=['You felt the buzz! Sound is made by vibrations!','Great question, scientist!','You found your sound things!','Your plan is ready!','You tested everything!','You learned so much!','Your Sound Portfolio is ready!'];
+
+/* ================= 1. FEEL THE BUZZ ================= */
+let bandRaf=0;
+function bandSVG(){return `<svg viewBox="0 0 400 200"><rect x="10" y="150" width="380" height="40" rx="10" fill="#e0b273" stroke="#a57f4a" stroke-width="3"/><rect x="30" y="60" width="18" height="100" rx="6" fill="#a57f4a"/><rect x="352" y="60" width="18" height="100" rx="6" fill="#a57f4a"/><path id="band" d="M39 80 Q200 80 361 80" stroke="#c0392b" stroke-width="9" fill="none" stroke-linecap="round"/></svg>`}
+function pluck(amp,vis,pitch,vol,force=true){cancelAnimationFrame(bandRaf);tone(pitch,1.2,'triangle',vol,0,null,force);const p=$('#band');if(!p)return;const t0=performance.now();
+ const step=t=>{const s=(t-t0)/1000,a=amp*Math.exp(-s*3)*Math.sin(s*vis*6.28);p.setAttribute('d',`M39 80 Q200 ${80+a*2} 361 80`);if(s<1.6)bandRaf=requestAnimationFrame(step);else p.setAttribute('d','M39 80 Q200 80 361 80')};bandRaf=requestAnimationFrame(step)}
+const EARS=[{k:'v',a:'loud'},{k:'v',a:'soft'},{k:'v',a:'loud'},{k:'v',a:'soft'},{k:'p',a:'high'},{k:'p',a:'low'},{k:'p',a:'high'},{k:'p',a:'low'}];
+const PIC={loud:['LOUD','🦁'],soft:['SOFT','🐭'],high:['HIGH','🐦'],low:['LOW','🐻']};
+let earDeck=[],earI=0;
+function playEar(r){if(r.k==='v')tone(440,.9,'triangle',r.a==='loud'?.6:.02,0,null,true);else tone(r.a==='high'?1200:140,.9,'triangle',.35,0,null,true)}
+const P1=[
+ starPage('observe','Feel the Buzz','Scientists use their <b>senses</b>: see, hear, touch.<br>Today you will <b>hear</b> and <b>feel</b> sounds!','Scientists use their senses. They see, hear, and touch. Today you will hear and feel sounds! What senses are you using?'),
+ ()=>{head('Hum like a bee! 🐝','Put your hand on your throat. Now hum like a bee. Mmmmmm. Do you feel a buzz?');
+  $('#sb').innerHTML=`<div class="panel"><div style="font-size:110px" id="bee">🙂✋</div><div class="txt">1. Put your <b>hand</b> on your <b>throat</b>.<br>2. <b>Hum</b> like a bee: <i>mmmmmm</i>.<br>3. Do you feel a <b>buzz</b>?</div>
+  <button class="big gold" id="felt">🐝 I FELT A BUZZ!</button><div class="msg ok" id="vmsg"></div></div>${nav(!!S.buzz.hum)}`;wireNav();
+  $('#felt').onclick=()=>{ac();$('#bee').classList.add('buzz');if(!S.buzz.hum){S.buzz.hum=1;save();coinAt($('#felt'),5)}$('#vmsg').innerHTML='That buzz is a <b>VIBRATION</b>! A vibration is a fast little shake. Sound is made when things vibrate.';say('That buzz is a vibration! A vibration is a fast little shake, back and forth. Sound is made when things vibrate!');enableNext()};
+  say('Put your hand on your throat. Now hum like a bee. Mmmmmm. Do you feel a buzz?')},
+ ()=>{head('Pluck the rubber band!','Tap a button to pluck the rubber band. Watch it vibrate!');const B=S.buzz;
+  const allDone=()=>B.pa&&B.pb&&B.pc;
+  $('#sb').innerHTML=`<div class="panel"><div class="bandBox">${bandSVG()}</div>
+   <div class="row"><span class="e">${B.pa?'✅':'1️⃣'}</span><span class="t">Pluck it. Watch it <b>vibrate</b>!</span><button class="big pink" id="pl0">🎸 PLUCK</button></div>
+   <div class="row"><span class="e">${B.pb?'✅':'2️⃣'}</span><span class="t">Gentle or hard? Which is <b>LOUD</b>?</span><button class="big blue" id="plG">🤏 GENTLE</button><button class="big purple" id="plH">💪 HARD</button></div>
+   <div id="qLoud"></div>
+   <div class="row"><span class="e">${B.pc?'✅':'3️⃣'}</span><span class="t">Tight or loose? Which is <b>HIGH</b>?</span><button class="big blue" id="plT">↔️ TIGHT</button><button class="big purple" id="plL">〰️ LOOSE</button></div>
+   <div id="qHigh"></div>
+   <div class="msg ok" id="bmsg"></div></div>
+   <div class="panel txt">✋ Now try a <b>real</b> rubber band! Stretch it and pluck it. Can you feel it buzz?<br><button class="big gold" id="real">${B.real?'✅ I DID IT!':'I TRIED A REAL ONE!'}</button></div>${nav(allDone()&&B.real)}`;wireNav();
+  const done=()=>{save();if(allDone()&&B.real)enableNext()};
+  let heard={g:0,h:0,t:0,l:0};
+  $('#pl0').onclick=()=>{ac();pluck(14,10,330,.35);if(!B.pa){B.pa=1;coinAt($('#pl0'),2)}$('#bmsg').textContent='See it wiggle? That is a vibration!';say('See it wiggle back and forth? That is a vibration! The vibration makes the sound.');done()};
+  const askQ=(box,q,opts,right,key,okMsg)=>{$(box).innerHTML=`<div class="choice">${opts.map(o=>`<button class="opt" data-o="${o[0]}"><span class="e">${o[1]}</span>${o[2]}</button>`).join('')}</div>`;say(q);
+   $(box).querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ac();if(b.dataset.o===right){b.classList.add('sel');sfx('coin');if(!B[key]){B[key]=1;coinAt(b,3)}$('#bmsg').textContent=okMsg;say(okMsg);done()}else{sfx('boing');b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),900);say('Listen again. Tap both buttons and hear the difference.')}})};
+  const chk1=()=>{if(heard.g&&heard.h)askQ('#qLoud','Which pluck was loud?',[['g','🤏','GENTLE'],['h','💪','HARD']],'h','pb','Yes! A hard pluck makes a big vibration and a LOUD sound. Gentle is soft.')};
+  const chk2=()=>{if(heard.t&&heard.l)askQ('#qHigh','Which band made the high sound?',[['t','↔️','TIGHT'],['l','〰️','LOOSE']],'t','pc','Yes! A tight band vibrates fast and makes a HIGH sound. Loose is low.')};
+  $('#plG').onclick=()=>{ac();pluck(4,12,330,.03);heard.g=1;chk1()};$('#plH').onclick=()=>{ac();pluck(26,12,330,.6);heard.h=1;chk1()};
+  $('#plT').onclick=()=>{ac();pluck(10,26,880,.3);heard.t=1;chk2()};$('#plL').onclick=()=>{ac();pluck(18,6,165,.4);heard.l=1;chk2()};
+  $('#real').onclick=()=>{ac();if(!B.real){B.real=1;coinAt($('#real'),3)}$('#real').textContent='✅ I DID IT!';say('Awesome scientist!');done()};
+  say('Tap pluck. Watch the rubber band vibrate!')},
+ ()=>{head('Ear Detective 👂','Listen to the sound. Then tap what you heard.');
+  if(!earDeck.length){earDeck=[...shuffle(EARS.slice(0,4)),...shuffle(EARS.slice(4))];earI=0}
+  const draw=()=>{if(earI>=earDeck.length){$('#sb').innerHTML=`<div class="panel"><div style="font-size:100px">🕵️👂</div><h2>Super ears!</h2><div class="txt">🦁 loud &nbsp; 🐭 soft &nbsp; 🐦 high &nbsp; 🐻 low</div></div>${nav(true)}`;wireNav();say('Super ears! You know loud, soft, high, and low!');earDeck=[];return}
+   const r=earDeck[earI],ops=r.k==='v'?['loud','soft']:['high','low'];
+   $('#sb').innerHTML=`<div class="panel"><div class="txt">Sound ${earI+1} of ${earDeck.length}: ${r.k==='v'?'<b>LOUD</b> or <b>SOFT</b>?':'<b>HIGH</b> or <b>LOW</b>?'}</div>
+    <button class="big purple huge" id="hear">🔊 HEAR IT</button><div class="choice">${ops.map(o=>`<button class="opt" data-o="${o}" style="min-width:170px"><span class="e" style="font-size:70px">${PIC[o][1]}</span>${PIC[o][0]}</button>`).join('')}</div><div class="msg" id="emsg"></div></div>
+    <div class="navrow"><button class="big gray" id="bk">◀ BACK</button></div>`;$('#bk').onclick=()=>{ac();earDeck=[];back()};
+   $('#hear').onclick=()=>{ac();playEar(r)};say(r.k==='v'?'Is it loud like a lion, or soft like a mouse?':'Is it high like a bird, or low like a bear?');later(()=>playEar(r),r.k==='v'?2600:2700);
+   $$('.opt').forEach(b=>b.onclick=()=>{ac();if(b.dataset.o===r.a){b.classList.add('sel');coinAt(b,2);say(['Yes!','You got it!','Great listening!'][rnd(3)]);earI++;later(draw,1300)}else{sfx('boing');$('#emsg').className='msg bad';$('#emsg').textContent='Listen again! Tap HEAR IT.';say('Listen again!')}})};
+  draw()}];
+
+/* ================= writing (his own words, checked) ================= */
+const SOUNDW=/(sound|vibrat|loud|soft|high|low|noise|quiet|hit|tap|pluck|shak|bang|ring|drum|music|hum|crinkl|strum|blow|hear|buzz)/;
+const itemWords=()=>myItems().flatMap(id=>item(id).w);
+const hasItem=t=>{const x=' '+t.toLowerCase().replace(/[.,!?]/g,' ')+' ';return itemWords().some(w=>x.includes(' '+w.toLowerCase()+' '))};
+const ADJ=/\b(loud|soft|high|low|quiet|louder|softer|higher|lower)\b/;
+function matchState(){const ids=myItems();let tot=0,ok=0;ids.forEach(id=>{const p=S.pred[id]||{},r=S.res[id]||{};tot+=2;if(!r.none){if(p.v===r.v)ok++;if(p.p===r.p)ok++}});return tot===0?'none':ok===tot?'all':ok===0?'none':'some'}
+const silentIds=()=>myItems().filter(id=>S.res[id]&&S.res[id].none);
+const WR={
+ q:{h:'My question',ic:'❓',q:true,ask:'Write a question about something that makes a sound.',
+  st:['What happens when I','What will happen if I','Which sound will'],
+  need:t=>SOUNDW.test(t.toLowerCase())||hasItem(t)?null:{t:'Ask about a sound, or something that vibrates.',s:'Your question should be about a sound, or something that vibrates.'}},
+ step:{h:'My own step',ic:'👣',ask:'Write one more step for your test, in your own words.',st:['Then I will','Last, I will','Next, I will']},
+ hyp:{h:'My hypothesis',ic:'🤔',ask:'What do you think will happen? Name a thing, and say loud, soft, high, or low.',st:['I think the','My hypothesis is that the'],
+  need:t=>!hasItem(t)?{t:'Name one of your things, like the '+(item(myItems()[0])?.sh||'pot')+'.',s:'Name one of your things.'}:!ADJ.test(t.toLowerCase())?{t:'Say if it will be loud, soft, high, or low.'}:null},
+ none:{h:'Did any item not make a sound?',ic:'🤫',ask:'Did any of your things not make a sound? Explain why.',st:['Yes. The','No. All my things made a sound because'],
+  guard:st=>{const sil=silentIds().length;if(st.startsWith('Yes')&&!sil)return 'Look at your chart. Every thing made a sound!';if(st.startsWith('No')&&sil)return 'Look at your chart. One thing had NO sound!';return null},
+  need:(t,st)=>st.startsWith('Yes')?(!/because/.test(t.toLowerCase())?{t:'Tell WHY. Add the word "because".',s:'Tell why. Add the word because.'}:!hasItem(t)?{t:'Name the thing that did not make a sound.'}:null):null},
+ learn:{h:'What I learned about how sound travels',ic:'💡',ask:'What did you learn about how sound travels?',st:['I learned that','Sound travels','When something vibrates,'],
+  need:t=>/(vibrat|air|ear|travel|move|wave|shake)/.test(t.toLowerCase())?null:{t:'Tell how sound is made or how it gets to your ears.',s:'Tell how sound is made, or how it gets to your ears.'}},
+ right:{h:'Was my hypothesis correct?',ic:'🎯',ask:'Was your hypothesis correct? Look at your check marks.',st:['Yes, my hypothesis was correct because','Some of my hypothesis was correct. The','No, my hypothesis was not correct because'],
+  guard:st=>{const m=matchState();if(st.startsWith('Yes')&&m!=='all')return 'Look at the ❌ marks. Was it ALL right?';if(st.startsWith('No')&&m!=='none')return 'Look! You have some ✅ marks. Some was right!';if(st.startsWith('Some')&&m==='all')return 'Look! Everything has ✅. It was all right!';if(st.startsWith('Some')&&m==='none')return 'Look at the marks. Was any part right?';return null},
+  need:t=>hasItem(t)||ADJ.test(t.toLowerCase())?null:{t:'Tell about one of your things. Was it loud, soft, high, or low?'}},
+ more:{h:'A new question I have',ic:'🌟',q:true,ask:'Scientists keep wondering! Write a new question about sound.',st:['What happens when I','I wonder','How can I'],
+  need:t=>{const a=(S.w.q?.tx||'').toLowerCase();if(a&&a===t.toLowerCase())return {t:'That is your first question! Ask something new.'};return SOUNDW.test(t.toLowerCase())||hasItem(t)?null:{t:'Ask about a sound, or something that vibrates.'}}}};
+const WORDER=['q','step','hyp','none','learn','right','more'];
+const full=s=>s?(s.st+' '+s.tx).replace(/\s+/g,' ').trim():'';
+const words_=tx=>tx.replace(/[.!?,]/g,' ').trim().split(/\s+/).filter(Boolean);
+const GLUE=new Set('a an the and or but to with in on of for at by from it its is are was were be will would can could my i me we they them you your all some it\'s that this when if because then so not no do does did make makes made very too more than one two of each every like'.split(' '));
+function mechIssue(k,s){const tx=s.tx,w=words_(tx),q=WR[k].q;
+ if(w.length<(q?2:3))return {t:'Tell me more! Add a few more words.'};
+ if(/ {2,}/.test(tx))return {t:'Oops, two spaces. Use one finger space.'};
+ const sw=s.st.toLowerCase().split(' ').slice(0,2).join(' ');if(tx.toLowerCase().startsWith(sw))return {t:'You already wrote the start! Just type the rest.'};
+ if(/\bi\b/.test(tx))return {t:'The word I is always a big letter.'};
+ if((tx.match(/(?:^|\s)[A-Z][A-Za-z']*/g)||[]).map(x=>x.trim()).some(c=>!['I',"I'm","I'll",'Mom','Dad','Noah'].includes(c)))return {t:'No big letters in the middle of a sentence.',s:'No big letters in the middle of a sentence. Only at the start.'};
+ if(q&&!/\?$/.test(tx))return {t:'A question ends with a question mark. ( ? )',s:'A question ends with a question mark.'};
+ if(!q&&/\?$/.test(tx))return {t:'This is not a question. End it with a period. ( . )'};
+ if(!q&&!/[.!]$/.test(tx))return {t:'Put a period at the end. ( . )',s:'Put a period at the end of your sentence.'};
+ return null}
+function senseIssue(k,s){let tx=' '+s.tx.toLowerCase().replace(/[.!?,]/g,' ')+' ';
+ /* glue multi-word names together: "rubber band box" -> rubber_band_box */
+ const names=[...new Set(myItems().flatMap(id=>[item(id).n,item(id).sh,...item(id).w]).map(x=>x.toLowerCase()))].sort((a,b)=>b.length-a.length);
+ names.filter(x=>x.includes(' ')).forEach(x=>{tx=tx.split(' '+x+' ').join(' '+x.replace(/ /g,'_')+' ')});
+ const toks=tx.trim().split(/\s+/).filter(Boolean),iw=new Set(names.map(x=>x.replace(/ /g,'_')));const nice=t=>t.replace(/_/g,' ');
+ /* word lists: two thing-names in a row, or 3 sound words in a row */
+ let run=0;
+ for(let i=0;i<toks.length;i++){const a=toks[i],b=toks[i+1];if(b&&iw.has(a)&&iw.has(b))return {t:`"${nice(a)} ${nice(b)}" sounds like a list. Add little words like and, the, a, with.`,s:`${nice(a)} ${nice(b)}. That sounds like a list of words. Add little words like and, the, or with.`};
+  run=ADJ.test(a)?run+1:0;if(run>=3)return {t:'That is a list of sound words. Make it a sentence.'}}
+ if(toks.length>=2&&toks.every(t=>iw.has(t)||ADJ.test(t)||t==='sound'||t==='and'))return {t:'That is a list of words. Make it a sentence with little words like is, was, will.',s:'That is a list of words. Make it a sentence, with little words like is, was, or will.'};
+ const last=toks[toks.length-1];if(['and','the','a','an','to','with','of','because','when','or','but','is','will'].includes(last))return {t:'Your sentence stops too soon. Finish your idea.'};
+ const g=WR[k].guard&&WR[k].guard(s.st);if(g)return {t:g+' Tap NEW START.',s:g};
+ return WR[k].need?WR[k].need(s.tx,s.st):null}
+const COMMON='what happens happen happened when will would could should which sound sounds make makes made loud louder loudest soft softer softest high higher highest low lower lowest quiet hear heard listen listened vibrate vibrates vibrated vibration vibrations vibrating travel travels traveled through because learned think thought hypothesis correct right wrong things thing every items item different something other there their again first after before then next last write chart table spoon spoons pencil rubber bands water glass glasses paper pillow bottle shaker plastic tight tighter loose looser pluck plucked shake shook crinkle crinkled bigger smaller harder gently gentle strings string drum drums music noise noises moves moving ears through around inside outside wonder another little people bigger kitchen table hands careful because didn\'t doesn\'t wasn\'t couldn\'t button buttons'.split(' ');
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function dict(){const set=new Set(COMMON);itemWords().forEach(p=>p.toLowerCase().split(/\s+/).forEach(x=>set.add(x)));Object.values(ITEMS).forEach(it=>it.w.forEach(x=>set.add(x)));[...set].forEach(x=>{set.add(x+'s');set.add(x+'es')});return set}
+function spellIssue(k,s){const D=dict(),okW=S.okWords||[];for(const raw of words_(s.tx)){const x=raw.toLowerCase();if(x.length<5||D.has(x)||okW.includes(x))continue;
+  for(const d of D){if(d[0]===x[0]&&Math.abs(d.length-x.length)<=2&&lev(x,d)<=(x.length>=8?2:1))return {soft:x,t:`Check the spelling of "${raw}". Did you mean "${d}"?`,s:`Check the spelling of ${raw}. Did you mean ${d}? ${d.split('').join(', ')}.`}}}return null}
+function problem(k,s){return mechIssue(k,s)||senseIssue(k,s)||spellIssue(k,s)}
+function chipWords(k){const base=myItems().map(id=>item(id).sh);const extra={q:['sound','vibrate','loud','soft','high','low'],hyp:['loud','soft','high','low','sound'],none:['because','soft','vibrate'],learn:['vibrate','vibrates','air','ears','travels','sound'],right:['loud','soft','high','low','because'],more:['sound','vibrate','louder','higher'],step:['listen','chart','again','careful']}[k]||[];return [...new Set([...base,...extra])]}
+function growBox(tx){const g=()=>{tx.style.height='auto';tx.style.height=tx.scrollHeight+6+'px'};tx.addEventListener('input',g);g()}
+function wireChips(root,getBox){root.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ac();sfx('pop');const tx=getBox();if(!tx)return;const v=tx.value,pos=tx.selectionStart??v.length;const before=v.slice(0,pos),after=v.slice(pos);
+  const add=(before&&!/\s$/.test(before)?' ':'')+c.textContent+(after&&!/^\s/.test(after)?' ':'');tx.value=before+add+after;const np=(before+add).length;tx.dispatchEvent(new Event('input'));tx.focus();tx.setSelectionRange(np,np);say(c.textContent)})}
+function writePage(k,title,extraArg=''){return ()=>{const d=WR[k];const extraHTML=typeof extraArg==='function'?extraArg():extraArg;head(title,d.ask);let cur={st:S.w[k]?.st||null};
+ const draw=()=>{const s=S.w[k];
+  if(s&&s.ok&&cur.st===s.st&&!cur.edit){$('#sb').innerHTML=`${extraHTML}<div class="detail"><h3><span style="font-size:42px">${d.ic}</span>${d.h}</h3><div class="okText">✅ ${esc(full(s))}</div><button class="big blue" id="edit">✏️ CHANGE IT</button></div>${nav(true)}`;wireNav();$('#edit').onclick=()=>{ac();cur.edit=1;draw()};say(full(s));return}
+  $('#sb').innerHTML=`${extraHTML}<div class="detail"><h3><span style="font-size:42px">${d.ic}</span>${d.h}<button class="ear" data-say="${esc(d.ask)}">👂</button></h3>
+   ${cur.st?`<div class="line"><span class="st">${esc(cur.st)}</span><textarea id="tx" rows="2" autocomplete="off" autocapitalize="off" spellcheck="true" placeholder="type the rest...">${esc(s&&s.st===cur.st?s.tx:'')}</textarea></div>
+    <div class="hint">🧰 Word helpers (tap to add):</div><div class="chips">${chipWords(k).map(x=>`<button class="chip">${esc(x)}</button>`).join('')}</div>
+    <div class="msg" id="msg"></div><div id="listen"></div>
+    <div id="wbtns"><button class="big blue" id="newStart">↩ NEW START</button><button class="big green" id="checkBtn">✔ CHECK IT</button></div>`
+   :`<div class="txt">Tap how you want to start:</div><div class="starters">${d.st.map((x,i)=>`<button class="starter" data-i="${i}">${esc(x)} ...</button>`).join('')}</div>`}</div>
+   <div class="navrow"><button class="big gray" id="bk">◀ BACK</button></div>`;
+  $('#bk').onclick=()=>{ac();back()};
+  if(!cur.st){$$('.starter').forEach(b=>b.onclick=()=>{ac();const st=d.st[+b.dataset.i];const g=d.guard&&d.guard(st);
+    if(g){sfx('boing');b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig');say(g);return}
+    sfx('pop');cur.st=st;draw();say(`${st}. Now you type the rest!`);setTimeout(()=>$('#tx')?.focus(),200)});return}
+  const tx=$('#tx');wireChips($('#sb'),()=>tx);growBox(tx);
+  tx.addEventListener('input',()=>{$('#listen').innerHTML='';$('#wbtns').style.display=''});
+  tx.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#checkBtn').click()}});
+  $('#newStart').onclick=()=>{ac();cur.st=null;draw()};
+  $('#checkBtn').onclick=()=>{ac();const v={st:cur.st,tx:tx.value.replace(/\s*\n\s*/g,' ').trim()};S.w[k]=v;S.crabDone=false;save();const p=problem(k,v),m=$('#msg');
+   if(p){sfx('boing');m.className='msg bad';m.textContent=p.t;say(p.s||p.t);
+    if(p.soft){m.insertAdjacentHTML('beforeend',' <button class="big gold" id="okSpell" style="min-height:54px;font-size:20px;padding:4px 14px">My spelling is right</button>');$('#okSpell').onclick=()=>{S.okWords=[...(S.okWords||[]),p.soft];save();$('#checkBtn').click()}}return}
+   m.className='msg';m.textContent='';$('#wbtns').style.display='none';
+   $('#listen').innerHTML=`<div class="panel" style="background:#fffbe9;border:4px dashed #ffc94a;box-shadow:none"><div class="txt">👂 Listen. Does it make sense?</div><p class="txt">"${esc(full(v))}"</p><div class="hint">Read it with Mom or Dad.</div>
+    <button class="big purple" id="hearIt">🔊 HEAR IT</button><br><button class="big pink" id="fixIt">✏️ FIX IT</button><button class="big green" id="yesIt">👍 IT MAKES SENSE!</button></div>`;
+   const read=()=>say(`${full(v)} ... Does it make sense?`);read();$('#hearIt').onclick=()=>{ac();read()};
+   $('#fixIt').onclick=()=>{ac();$('#listen').innerHTML='';$('#wbtns').style.display='';tx.focus();say('OK! Fix your words, then tap check it.')};
+   $('#yesIt').onclick=()=>{ac();const first=!(S.w[k]&&S.w[k].okOnce);v.ok=true;v.okOnce=1;S.w[k]=v;save();if(first)coinAt($('#yesIt'),5);say('Great writing!');cur.edit=0;later(draw,1200)}}};
+ draw();if(!S.w[k]?.ok)say(d.ask)}}
+
+/* ---------- drawing pad ---------- */
+const PCOL=['#222','#e8322b','#ff8c1a','#ffd84a','#2ecc71','#2a9df4','#8e5cff','#8b5a2b'];
+function drawPad(el,key,stamps,onDraw){el.innerHTML=`<div class="pad"><div class="ptools">${PCOL.map((c,i)=>`<button class="pc ${i===0?'sel':''}" data-c="${c}" style="background:${c}"></button>`).join('')}<button class="pb" data-s="5">•</button><button class="pb sel" data-s="12">●</button><button class="pb" data-s="24">⬤</button><button class="pb" data-t="undo">↩️</button><button class="pb" data-t="clear">🗑️</button></div>
+ <div class="ptools">${stamps.map(s=>`<button class="pb" data-st="${s}">${s}</button>`).join('')}</div><canvas width="800" height="600"></canvas><div class="hint" style="text-align:center">Draw with your finger. Tap a picture button, then tap the paper to stamp it.</div></div>`;
+ const c=el.querySelector('canvas'),g=c.getContext('2d');let col='#222',sz=12,stamp=null,drawing=false,last=null,hist=[];
+ const blank=()=>{g.fillStyle='#fff';g.fillRect(0,0,800,600)};blank();
+ if(S.draw[key]){const im=new Image();im.onload=()=>g.drawImage(im,0,0,800,600);im.src=S.draw[key]}
+ const store=()=>{S.draw[key]=c.toDataURL('image/jpeg',.6);save();onDraw&&onDraw()};
+ const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*600/r.height]};
+ const snap=()=>{hist.push(g.getImageData(0,0,800,600));if(hist.length>12)hist.shift()};
+ el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c;stamp=null;el.querySelectorAll('.pc,.pb').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});
+ el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sz=+b.dataset.s;stamp=null;el.querySelectorAll('[data-s],[data-st]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});
+ el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stamp=b.dataset.st;el.querySelectorAll('[data-s],[data-st]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sfx('pop')});
+ el.querySelector('[data-t="undo"]').onclick=()=>{if(hist.length){g.putImageData(hist.pop(),0,0);store()}};
+ el.querySelector('[data-t="clear"]').onclick=()=>{snap();blank();delete S.draw[key];save()};
+ c.addEventListener('pointerdown',e=>{e.preventDefault();ac();snap();const [x,y]=pos(e);if(stamp){g.font='110px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(stamp,x,y);sfx('pop');store();return}
+  drawing=true;last=[x,y];g.fillStyle=col;g.beginPath();g.arc(x,y,sz/2,0,6.29);g.fill();c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);g.strokeStyle=col;g.lineWidth=sz;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(...last);g.lineTo(x,y);g.stroke();last=[x,y]});
+ const end=()=>{if(drawing){drawing=false;store()}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('pointerleave',end)}
+
+/* ================= 2. ASK ================= */
+const P2=[
+ starPage('ask','Ask a Question','Scientists <b>wonder</b>. They ask <b>"What happens when...?"</b><br><br>Like: 🌱 <i>"What happens when I water a plant?"</i><br>Now YOU ask a question about <b>sound</b>!','Scientists wonder. They ask, what happens when, questions. Like, what happens when I water a plant? Now you ask a question about sound, or something that vibrates!'),
+ writePage('q','Write your question! ❓')];
+
+/* ================= 3. TREASURE HUNT ================= */
+const P3=[
+ starPage('observe','Treasure Hunt','Walk around your house with a grown-up.<br>Find <b>3 to 5 things</b> that can make a sound.<br>Find one thing that might be <b>very quiet</b> too!','Walk around your house with a grown-up. Find 3 to 5 things that can make a sound. Try to find one thing that might be very quiet too, like a pillow!'),
+ ()=>{head('What did you find? 🔍','Tap each thing you really found. Pick 3 to 5 things.');
+  const draw=()=>{const n=S.items.length;$('#sb').innerHTML=`<div class="panel txt" style="padding:10px 14px;margin:4px 0 12px">Tap each thing you REALLY found! (${n} of 5)</div>
+   <div class="cards">${Object.entries(ITEMS).map(([id,it])=>`<button class="card ${S.items.includes(id)?'sel':''}" data-id="${id}"><span class="e">${it.e}</span>${it.n}</button>`).join('')}
+   <button class="card ${S.items.includes('custom')?'sel':''}" data-id="custom"><span class="e">⭐</span>${S.custom?esc(S.custom.n):'Something else'}</button></div>
+   <div id="cbox"></div><div class="msg" id="imsg"></div>${nav(n>=3)}`;wireNav();
+   $$('.card').forEach(b=>b.onclick=()=>{ac();const id=b.dataset.id;
+    if(S.items.includes(id)){S.items=S.items.filter(x=>x!==id);save();draw();return}
+    if(S.items.length>=5){sfx('boing');$('#imsg').className='msg bad';$('#imsg').textContent='5 is the most! Tap one to take it out.';say('Five is the most. Tap one to take it out.');return}
+    if(id==='custom'){$('#cbox').innerHTML=`<div class="detail"><div class="txt">What did you find?</div><div class="line"><textarea id="ctx" rows="1" placeholder="type it..." autocapitalize="off">${esc(S.custom?.n||'')}</textarea></div><button class="big green" id="cok">ADD IT</button></div>`;say('What did you find? Type its name.');$('#ctx').focus();
+     $('#cok').onclick=()=>{const v=$('#ctx').value.trim().toLowerCase().replace(/[.!?]/g,'');if(v.length<2){say('Type its name.');return}const w=v.split(/\s+/);S.custom={n:v,sh:v,e:'⭐',w:[v,...w.filter(x=>x.length>2)],acts:Object.keys(ACTS)};S.items.push('custom');save();sfx('coin');draw();say('Added '+v)};return}
+    S.items.push(id);save();sfx('pop');say(ITEMS[id].n);draw()});
+   if(n>=3)say(`You found ${n} things! Tap next.`)};
+  draw();say('Tap each thing you really found. Pick 3 to 5 things.')},
+ ()=>{head('Draw your things ✏️','Draw a picture of the things you will test. Tap a picture button to stamp it.');
+  $('#sb').innerHTML=`<div class="panel txt" style="padding:10px 14px;margin:4px 0 12px">Draw the things you found! (You can skip this.)</div><div id="padBox"></div>${nav(true,S.draw.items?'NEXT ➜':'SKIP / NEXT ➜')}`;wireNav();
+  drawPad($('#padBox'),'items',myItems().map(id=>item(id).e),()=>{$('#nx').textContent='NEXT ➜'});say('Draw the things you found. You can stamp them too!')}];
+
+/* ================= 4. PLAN ================= */
+const P4=[
+ starPage('plan','Make a Plan','Scientists <b>plan</b> before they test.<br>📦 What <b>materials</b> do you need?<br>👣 What are your <b>steps</b>?<br>🤔 What do you <b>think</b> will happen?','Scientists plan before they test. What materials do you need? What are your steps? What do you think will happen?'),
+ ()=>{head('Materials Needed 🧰','Tap everything you need for your test. Think: how will you make each sound?');
+  const ids=myItems(),opts=Object.keys(TOOLS);
+  const draw=()=>{$('#sb').innerHTML=`<div class="panel txt" style="text-align:left">Your things: ${ids.map(id=>item(id).e+' '+esc(item(id).n)).join(', ')}<br><b>What else do you need</b> to make the sounds and write them down?</div>
+   <div class="cards">${opts.map(t=>`<button class="card ${S.mat.includes(t)?'sel':''}" data-t="${t}"><span class="e">${TOOLS[t][1]}</span>${TOOLS[t][0]}</button>`).join('')}</div><div class="msg" id="mmsg"></div>${nav(S.mat.length>0,'DONE ➜')}`;wireNav();
+   $$('.card').forEach(b=>b.onclick=()=>{ac();const t=b.dataset.t;S.mat=S.mat.includes(t)?S.mat.filter(x=>x!==t):[...S.mat,t];save();sfx('pop');say(TOOLS[t][0]);draw()});
+   $('#nx').onclick=()=>{ac();const miss=ids.find(id=>(item(id).need||[]).some(n=>!S.mat.includes(n)));
+    if(miss){const it=item(miss),n=it.need.find(n=>!S.mat.includes(n));sfx('boing');const m=`Think about the ${it.sh}. What do you need to make it work?`;$('#mmsg').className='msg bad';$('#mmsg').textContent=m+' 🤔';say(m);return}
+    if(!S.mat.includes('chart')){sfx('boing');const m='How will you write down what you hear?';$('#mmsg').className='msg bad';$('#mmsg').textContent=m;say(m);return}
+    sfx('pop');next()}};draw()},
+ ()=>{head('How will you make each sound?','For each thing, pick how you will make it make a sound.');const ids=myItems();
+  const draw=()=>{const all=ids.every(id=>S.acts[id]);$('#sb').innerHTML=ids.map(id=>{const it=item(id);return `<div class="row"><span class="e">${it.e}</span><span class="t">${esc(it.n)}</span><div class="choice" style="margin:0">${it.acts.map(a=>`<button class="opt ${S.acts[id]===a?'sel':''}" data-id="${id}" data-a="${a}" style="min-width:110px"><span class="e" style="font-size:30px">${ACTS[a][1]}</span>${ACTS[a][0]}</button>`).join('')}</div></div>`}).join('')+nav(all);wireNav();
+   $$('.opt').forEach(b=>b.onclick=()=>{ac();S.acts[b.dataset.id]=b.dataset.a;save();sfx('pop');say(actLine(b.dataset.id));draw()})};draw();say('For each thing, pick how you will make a sound.')},
+ ()=>{head('Put the steps in order 👣','Tap the steps in order. What do you do first?');
+  const STEPS=['Get all my things and put them on a table.','Make a sound with one thing.','Listen. Is it loud or soft? High or low?','Write what I heard in my chart.','Do the same with the next thing.'];
+  let got=S.order.length===5?5:0;const deck=shuffle(STEPS.map((t,i)=>({t,i})));
+  const draw=()=>{$('#sb').innerHTML=`<div class="panel txt">${got>=5?'🎉 Your steps are in order!':`Tap the step that comes <b>${['first','second','third','fourth','last'][got]}</b>`}</div>
+   ${got>=5?STEPS.map((t,i)=>`<div class="ordC used"><b>${i+1}</b>${t}</div>`).join(''):deck.map(d=>`<button class="ordC ${d.i<got?'used':''}" data-i="${d.i}">${d.i<got?`<b>${d.i+1}</b>`:'🔹 '}${d.t}</button>`).join('')}
+   <div class="msg" id="omsg"></div>${nav(got>=5)}`;wireNav();
+   $$('button.ordC').forEach(b=>b.onclick=()=>{ac();const i=+b.dataset.i;if(i<got)return;say(STEPS[i]);
+    if(i===got){got++;sfx('coin');if(got>=5){S.order=STEPS;save();coinAt($('#sb'),5);say('Your steps are in order! Great planning!')}draw()}
+    else{sfx('boing');b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),900);$('#omsg').className='msg bad';$('#omsg').textContent='Hmm, is that next? Think about what you do '+['first','second','third','fourth','last'][got]+'.'}})};
+  draw();if(got<5)say('Tap the steps in order. What do you do first?')},
+ writePage('step','Your own step 👣','<div class="panel txt" style="text-align:left">Scientists add their own ideas!<br>💡 Ideas: test it two times, be careful with the glass, ask a grown-up to help.</div>'),
+ ()=>{head('Plan Design Picture 🎨','Draw what your test will look like. Draw your things on the table and you listening.');
+  $('#sb').innerHTML=`<div class="panel txt" style="padding:10px 14px;margin:4px 0 12px">Draw your test! Your things, the table, and YOU listening.</div><div id="padBox"></div><div class="msg" id="dmsg"></div>${nav(!!S.draw.plan)}`;wireNav();
+  drawPad($('#padBox'),'plan',[...myItems().map(id=>item(id).e),'🧒','👂','🥄','📝','🪑'],()=>enableNext());say('Draw what your test will look like. Draw your things, the table, and you listening!')},
+ ()=>{head('Predict! 🤔','For each thing: do you think it will be loud or soft? High or low? There is no wrong guess!');const ids=myItems();
+  const draw=()=>{const all=ids.every(id=>S.pred[id]&&S.pred[id].v&&S.pred[id].p);$('#sb').innerHTML=`<div class="panel txt">What do you <b>think</b> you will hear? A guess is OK!</div>`+ids.map(id=>{const it=item(id),p=S.pred[id]||{};return `<div class="row"><span class="e">${it.e}</span><span class="t">${esc(it.n)}</span><div class="choice" style="margin:0">${['loud','soft'].map(o=>`<button class="opt ${p.v===o?'sel':''}" data-id="${id}" data-k="v" data-o="${o}" style="min-width:96px"><span class="e" style="font-size:30px">${PIC[o][1]}</span>${PIC[o][0]}</button>`).join('')}${['high','low'].map(o=>`<button class="opt ${p.p===o?'sel':''}" data-id="${id}" data-k="p" data-o="${o}" style="min-width:96px"><span class="e" style="font-size:30px">${PIC[o][1]}</span>${PIC[o][0]}</button>`).join('')}</div></div>`}).join('')+nav(all);wireNav();
+   $$('.opt').forEach(b=>b.onclick=()=>{ac();const id=b.dataset.id;S.pred[id]=S.pred[id]||{};S.pred[id][b.dataset.k]=b.dataset.o;save();sfx('pop');say(PIC[b.dataset.o][0].toLowerCase());draw()})};draw();say('Do you think each thing will be loud or soft? High or low? A guess is OK!')},
+ writePage('hyp','Write your hypothesis 🤔','<div class="panel txt" style="text-align:left">A <b>hypothesis</b> is what you think will happen.<br>Look at your guesses and write one in a sentence!</div>'),
+ ()=>{head('Tell your plan to a grown-up 🗣️','Tell Mom or Dad your plan. Tap read my plan if you want help remembering.');
+  const plan=`My question: ${full(S.w.q)} I will use ${myItems().map(id=>'the '+item(id).sh).join(', ')}. ${myItems().map(actLine).join(' ')} Then I will listen and write it in my chart. ${full(S.w.hyp)}`;
+  $('#sb').innerHTML=`<div class="panel txt"><div style="font-size:90px">🧒🗣️👩</div>Tell <b>Mom or Dad</b> your plan:<br>what you will test, how, and what you think will happen.<br><button class="big purple" id="rp">🔊 READ MY PLAN</button><br><button class="big gold" id="told">${S.told?'✅ I TOLD THEM!':'I TOLD A GROWN-UP!'}</button></div>${nav(S.told)}`;wireNav();
+  $('#rp').onclick=()=>{ac();say(plan)};$('#told').onclick=()=>{ac();if(!S.told){S.told=true;save();coinAt($('#told'),5)}$('#told').textContent='✅ I TOLD THEM!';say('Great job explaining your plan!');enableNext()};
+  say('Now tell Mom or Dad your plan. What will you test, how, and what do you think will happen?')}];
+
+/* ================= 5. TEST IT ================= */
+function testPage(n){return ()=>{const id=myItems()[n];if(!id){DIR>0?next():back();return}const it=item(id),act=S.acts[id]||it.acts[0];head(`Test ${n+1}: ${it.n}`,`${actLine(id)} Listen carefully. Then tap what you heard.`);
+ const draw=()=>{const r=S.res[id]||{};const ok=(r.none||(r.v&&r.p))&&r.feel;
+  $('#sb').innerHTML=`<div class="panel"><div style="font-size:100px" id="tIc">${it.e}${ACTS[act][1]}</div><div class="txt">Go do it! <b>${esc(actLine(id))}</b><br>${id==='glass'?'⚠️ Tap gently! Ask a grown-up to help.':'Listen carefully. 👂'}</div></div>
+   <div class="row"><span class="t">Was it LOUD or SOFT?</span><div class="choice" style="margin:0">${['loud','soft'].map(o=>`<button class="opt ${r.v===o&&!r.none?'sel':''}" data-k="v" data-o="${o}"><span class="e">${PIC[o][1]}</span>${PIC[o][0]}</button>`).join('')}</div></div>
+   <div class="row"><span class="t">Was it HIGH or LOW?</span><div class="choice" style="margin:0">${['high','low'].map(o=>`<button class="opt ${r.p===o&&!r.none?'sel':''}" data-k="p" data-o="${o}"><span class="e">${PIC[o][1]}</span>${PIC[o][0]}</button>`).join('')}</div></div>
+   <div class="row"><span class="t">Or... no sound at all?</span><button class="opt ${r.none?'sel':''}" data-k="none" data-o="1"><span class="e">🤫</span>NO SOUND</button></div>
+   <div class="row"><span class="t">✋ Touch it while it makes the sound. Did you <b>feel it vibrate</b>?</span><div class="choice" style="margin:0">${[['yes','👍 YES'],['no','👎 NO'],['unsure','🤷 NOT SURE']].map(o=>`<button class="opt ${r.feel===o[0]?'sel':''}" data-k="feel" data-o="${o[0]}" style="min-width:110px">${o[1]}</button>`).join('')}</div></div>
+   ${nav(ok,n+1<myItems().length?'NEXT THING ➜':'SEE MY CHART ➜')}`;wireNav();
+  $$('.opt').forEach(b=>b.onclick=()=>{ac();const R=S.res[id]=S.res[id]||{};const k=b.dataset.k,o=b.dataset.o;
+   if(k==='none'){R.none=!R.none;if(R.none){delete R.v;delete R.p}}else if(k==='feel')R.feel=o;else{R[k]=o;R.none=false}
+   save();sfx('pop');say(k==='none'?(R.none?'No sound':''):k==='feel'?b.textContent.replace(/[^a-zA-Z ]/g,''):PIC[o][0].toLowerCase());const was=R.got;
+   if(!was&&(R.none||(R.v&&R.p))&&R.feel){R.got=1;save();coinAt(b,3)}draw()});
+  $('#nx').onclick=()=>{ac();sfx('pop');next()}};
+ draw();say(`${actLine(id)} Go do it! Listen carefully. Then tap what you heard.`)}}
+function tableHTML(withPred){return `<table class="data"><tr><th>Item</th><th>Loud</th><th>Soft</th><th>High</th><th>Low</th>${withPred?'<th>My guess</th><th>Right?</th>':''}</tr>${myItems().map(id=>{const it=item(id),r=S.res[id]||{},p=S.pred[id]||{};const ck=b=>b?'✔️':'';
+ const right=r.none?'❌':(p.v===r.v?'✅':'❌')+(p.p===r.p?'✅':'❌');
+ return `<tr><td>${it.e} ${esc(it.n)}${r.none?' (no sound)':''}</td><td>${ck(r.v==='loud'&&!r.none)}</td><td>${ck(r.v==='soft'&&!r.none)}</td><td>${ck(r.p==='high'&&!r.none)}</td><td>${ck(r.p==='low'&&!r.none)}</td>${withPred?`<td>${p.v||''}, ${p.p||''}</td><td>${right}</td>`:''}</tr>`}).join('')}</table>`}
+const P5=[
+ starPage('conduct','Test It!','Time to <b>test</b>! Do each test for real.<br>👂 Listen. ✋ Touch. 📝 Record.<br>Be careful and ask a grown-up to help!','Time to test! Do each test for real. Listen, touch, and record what you observe. Be careful, and ask a grown-up to help.'),
+ testPage(0),testPage(1),testPage(2),testPage(3),testPage(4),
+ ()=>{head('My Data Chart 📊','Here is your chart. You recorded what you heard!');$('#sb').innerHTML=`<div class="panel"><div class="txt">📊 My observations</div>${tableHTML(false)}</div>${nav(true)}`;wireNav();say('Here is your data chart! You recorded what you heard. Great scientist work!')},
+ writePage('none','No sound? 🤫',()=>`<div class="panel" style="padding:10px"><div class="hint">Look at your chart:</div>${tableHTML(false)}</div>`)];
+
+/* ================= 6. WHAT I LEARNED ================= */
+const QUIZ=[{q:'Sound is made when things ___.',o:['vibrate 〰️','get cold 🧊','fall asleep 😴'],a:0},{q:'Sound travels through the ___ to your ears.',o:['sun ☀️','air 💨','dark 🌙'],a:1},{q:'When something stops vibrating, the sound ___.',o:['gets louder 📢','stops 🤫','turns blue 🔵'],a:1}];
+const P6=[
+ starPage('reflect','What I Learned','Scientists <b>think</b> about what happened.<br>Was the guess right? What did we learn?<br>What do we wonder now?','Scientists think about what happened. Was the guess right? What did we learn? What do we wonder now?'),
+ ()=>{head('How does sound travel? 💨','Watch! The drum vibrates. The vibrations move through the air to your ear.');let qi=S.quiz.ok?QUIZ.length:0;
+  const draw=()=>{$('#sb').innerHTML=`<div class="panel"><div class="travel"><span class="src">🥁</span><span class="wv"></span><span class="wv" style="animation-delay:.6s"></span><span class="wv" style="animation-delay:1.2s"></span><span class="dst">👂</span></div>
+   <div class="txt">The drum <b>vibrates</b> ➜ the <b>air</b> vibrates ➜ the sound reaches your <b>ears</b>!</div></div>
+   ${qi<QUIZ.length?`<div class="panel"><div class="txt">${QUIZ[qi].q}</div><div class="choice">${QUIZ[qi].o.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}</div><div class="msg" id="qmsg"></div></div><div class="navrow"><button class="big gray" id="bk">◀ BACK</button></div>`:`<div class="panel txt">🎉 You know how sound travels!</div>${nav(true)}`}`;
+   if(qi>=QUIZ.length){wireNav();return}$('#bk').onclick=()=>{ac();back()};
+   $$('.opt').forEach(b=>b.onclick=()=>{ac();if(+b.dataset.i===QUIZ[qi].a){b.classList.add('sel');coinAt(b,2);say('Yes!');qi++;if(qi>=QUIZ.length){S.quiz.ok=1;save()}later(draw,1100)}else{sfx('boing');b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),900);say('Try again! Watch the drum and the waves.')}});
+   say(QUIZ[qi].q.replace('___','blank'))};
+  draw();say('Watch! The drum vibrates. That makes the air vibrate, and the sound travels through the air to your ear!')},
+ writePage('learn','What did you learn? 💡','<div class="panel txt" style="text-align:left">Use YOUR words. Think about: vibrations 〰️, air 💨, ears 👂.</div>'),
+ ()=>{head('Was your guess right? 🎯','Look at your guesses and what you really heard. A check means your guess was right.');
+  $('#sb').innerHTML=`<div class="panel"><div class="txt">My guess vs. what I heard</div>${tableHTML(true)}<div class="hint" style="margin-top:8px">✅ = my guess was right &nbsp; ❌ = it was different. Scientists learn from both!</div></div>${nav(true)}`;wireNav();
+  const m=matchState();say(m==='all'?'Wow! All your guesses were right!':m==='none'?'Your guesses were different from what you heard. That is OK! Scientists learn from that.':'Some guesses were right, and some were different. Scientists learn from both!')},
+ writePage('right','Was your hypothesis correct? 🎯',()=>`<div class="panel" style="padding:10px">${tableHTML(true)}</div>`),
+ writePage('more','A new question 🌟','<div class="panel txt" style="text-align:left">Scientists never stop wondering! What else do you want to know about sound?</div>'),
+ ()=>{head('Talk about it! 🗣️','Tell Mom or Dad what you found out in your test.');
+  $('#sb').innerHTML=`<div class="panel txt"><div style="font-size:90px">🧒🗣️👨</div>Tell <b>Mom or Dad</b> what you found out!<br>Which thing was the loudest? Was your guess right?<br><button class="big gold" id="tk">${S.talked?'✅ I TOLD THEM!':'I TALKED ABOUT MY RESULTS!'}</button></div>${nav(S.talked)}`;wireNav();
+  $('#tk').onclick=()=>{ac();if(!S.talked){S.talked=true;save();coinAt($('#tk'),5)}$('#tk').textContent='✅ I TOLD THEM!';say('Great job sharing!');enableNext()};say('Tell Mom or Dad what you found out! Which thing was the loudest? Was your guess right?')}];
+
+/* ================= 7. SCIENCE FAIR ================= */
+const CRAB=[
+ {id:'mech',e:'🔠',n:'Big letters, periods, and ?',say:'Check 1. Big letters, periods, and question marks!',fn:(k,s)=>mechIssue(k,s)},
+ {id:'sense',e:'🧩',n:'Makes sense',say:'Check 2. Does it make sense? No lists of words.',fn:(k,s)=>senseIssue(k,s)},
+ {id:'spell',e:'🔤',n:'Spelling',say:'Check 3. Spelling! Look at each word.',fn:(k,s)=>spellIssue(k,s)},
+ {id:'listen',e:'👂',n:'Listen',say:'Check 4. Listen to all your writing. Does it make sense? Read it with Mom or Dad. If it sounds right, hit the crab!',listen:true}];
+let crabHeard=false,crabFocus=0;
+const crabIssues=c=>c.fn?WORDER.map(k=>{const s=S.w[k];const r=s&&c.fn(k,s);return r?{k,...r}:null}).filter(Boolean):[];
+const writingDone=()=>WORDER.every(k=>S.w[k]&&S.w[k].ok);
+function crabPage(){if(!writingDone()){const k=WORDER.find(k=>!(S.w[k]&&S.w[k].ok));head('Almost!','Finish your writing first.');$('#sb').innerHTML=`<div class="panel txt">✏️ Finish this first: <b>${WR[k].h}</b></div><div class="navrow"><button class="big gray" id="bk">◀ MAP</button></div>`;$('#bk').onclick=()=>show('map');say('Finish your writing first: '+WR[k].h);return}
+ if(S.crabDone){next();return}
+ const ci=CRAB.findIndex(c=>!S.crab.includes(c.id));
+ if(ci<0){const bad=CRAB.findIndex(c=>crabIssues(c).length);if(bad>=0){S.crab=S.crab.filter(id=>CRAB.findIndex(c=>c.id===id)<bad);save();crabPage();return}
+  S.crabDone=true;save();$('#sb').innerHTML=`<div class="panel"><div style="font-size:120px;animation:wig 1s 2">🦀💫</div><h2>You beat the Oops Crab!</h2></div>`;sfx('yay');say('You beat the Oops Crab! Your writing is all checked!');later(next,2200);return}
+ const c=CRAB[ci];crabHeard=false;head('🦀 Oops Crab!',c.say);
+ $('#sb').innerHTML=`<div class="panel" style="display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap"><div id="crab" style="font-size:100px;line-height:1;animation:wig 1.2s infinite">🦀</div>
+  <div style="text-align:left;flex:1;min-width:220px"><div class="txt">The Oops Crab hid mistakes in your writing!</div><div style="font-size:30px;margin-top:6px">${CRAB.map((x,i)=>i<ci?'💔':'❤️').join('')}</div></div></div>
+  <div class="detail"><h3><span style="font-size:42px">${c.e}</span>${c.n}<button class="ear" id="crabEar">👂</button></h3><div id="crabSents"></div>
+  ${c.listen?'<button class="big purple" id="crabRead">🔊 READ MY WRITING</button>':''}<div class="msg" id="crabMsg"></div>
+  <div style="text-align:center"><button class="big pink huge pulse" id="hitCrab">HIT THE CRAB! 👊</button></div></div>`;
+ $('#crabEar').onclick=()=>say(c.say);crabDraw(c,false);say(c.say);
+ if(c.listen)$('#crabRead').onclick=()=>{ac();crabHeard=true;say(WORDER.map(k=>full(S.w[k])).join(' ... '))};
+ $('#hitCrab').onclick=()=>{ac();const iss=crabIssues(c);
+  if(iss.length){sfx('boing');crabDraw(c,true);$('#crabMsg').className='msg bad';$('#crabMsg').textContent=iss[0].t;say(WR[iss[0].k].h+'. '+(iss[0].s||iss[0].t));
+   if(iss[0].soft){$('#crabMsg').insertAdjacentHTML('beforeend',' <button class="big gold" id="okSpell" style="min-height:54px;font-size:20px;padding:4px 14px">My spelling is right</button>');$('#okSpell').onclick=()=>{S.okWords=[...(S.okWords||[]),iss[0].soft];save();$('#hitCrab').click()}}return}
+  if(c.listen&&!crabHeard){say('First tap Read my writing, and listen!');return}
+  S.crab.push(c.id);save();const r=$('#crab').getBoundingClientRect();burst(r.x+r.width/2,r.y+r.height/2,['💥','⭐','✨'],14);addCoins(5,r.x+r.width/2,r.y);say(['Bonk!','Pow!','Boom!','Yes!'][ci]+' '+c.n+' is all good!');later(crabPage,1500)}}
+function crabDraw(c,mark){const iss=crabIssues(c);
+ $('#crabSents').innerHTML=WORDER.map(k=>{const s=S.w[k],bad=mark&&iss.find(x=>x.k===k);return `<div class="hint" style="margin-top:10px">${WR[k].ic} ${WR[k].h}</div><div class="line" style="margin:4px 0 8px;${bad?'background:#fff3a6;border-color:#ff9f1a;border-style:solid':''}"><span class="st">${esc(s.st)}</span><textarea class="crabTx" data-k="${k}" rows="2" autocomplete="off" autocapitalize="off" spellcheck="true">${esc(s.tx)}</textarea>${bad?`<div style="flex-basis:100%;font-size:18px;font-weight:700;color:#b34700">🦀 ${esc(bad.t)}</div>`:''}</div>`}).join('');
+ $$('.crabTx').forEach(t=>{growBox(t);t.addEventListener('input',()=>{S.w[t.dataset.k].tx=t.value.replace(/\s*\n\s*/g,' ').trim();save();crabHeard=false});t.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#hitCrab').click()}})})}
+function rubricRows(){const ids=myItems(),w=k=>S.w[k]&&S.w[k].ok;return [
+ {ok:w('q'),t:'<b>Ask Questions:</b> my "what happens when" question',go:1,s:'Ask a question about sound.'},
+ {ok:!!S.done[0]&&ids.length>=3,t:'<b>Observe:</b> I used my senses and found my things',go:ids.length>=3?0:2,s:'Use your senses and find things to test.'},
+ {ok:S.mat.length>0&&S.order.length===5&&w('step')&&!!S.draw.plan&&w('hyp')&&S.told,t:'<b>Plan:</b> materials, steps, picture, hypothesis, told a grown-up',go:3,s:'Finish your plan.'},
+ {ok:ids.length>0&&ids.every(id=>S.res[id]&&S.res[id].got)&&w('none'),t:'<b>Conduct:</b> I tested every thing and recorded my data',go:4,s:'Test every thing and record it.'},
+ {ok:w('learn')&&w('right')&&w('more')&&S.talked,t:'<b>Reflect:</b> what I learned, was I right, a new question',go:5,s:'Finish what you learned.'}]}
+function portfolioHTML(forPrint){const ids=myItems(),li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;const img=k=>S.draw[k]?`<img src="${S.draw[k]}" alt="drawing">`:'';
+ const mats=[...ids.map(id=>esc(item(id).n)),...S.mat.filter(t=>t!=='car').map(t=>TOOLS[t][0])];
+ const table=`<table class="${forPrint?'':'data'}"><tr><th>Item</th><th>Loud Sound</th><th>Soft Sound</th><th>High Sound</th><th>Low Sound</th></tr>${ids.map(id=>{const r=S.res[id]||{},ck=b=>b?'✔':'';return `<tr><td>${esc(item(id).n)}${r.none?' (no sound)':''}</td><td>${ck(r.v==='loud'&&!r.none)}</td><td>${ck(r.v==='soft'&&!r.none)}</td><td>${ck(r.p==='high'&&!r.none)}</td><td>${ck(r.p==='low'&&!r.none)}</td></tr>`}).join('')}</table>`;
+ const H=forPrint?'h2':'h3',h=forPrint?'h4':'b';
+ return `${forPrint?'<h1>Science 1A: Sound Portfolio</h1><div class="nm">Name: Noah</div>':''}
+ <${H}>Part 1: Ask Questions</${H}><${h}>Write a question that relates to objects which make sounds using vibrations.</${h}><p>${esc(full(S.w.q))}</p>
+ <${H}>Part 2: Brainstorm</${H}><${h}>Items I can use to test their sounds and the vibrations they make:</${h}>${li(ids.map(id=>esc(item(id).n)))}${img('items')}
+ <${H}>Part 3: Design</${H}><${h}>Materials Needed</${h}>${li(mats)}
+ <${h}>Steps of my investigation</${h}><ol>${[...S.order,full(S.w.step)].map(x=>`<li>${esc(x)}</li>`).join('')}</ol><${h}>How I will make each sound</${h}>${li(ids.map(id=>esc(actLine(id))))}
+ <${h}>Plan Design Picture</${h}><div>${img('plan')}</div>
+ <${h}>Hypothesis: Which sounds will the item make?</${h}><p>${esc(full(S.w.hyp))}</p>${li(ids.map(id=>{const p=S.pred[id]||{};return `${esc(item(id).n)}: I predict ${p.v||'?'} and ${p.p||'?'}`}))}
+ <${H} class="${forPrint?'brk':''}">Part 4: Investigate</${H}><${h}>Data Collection</${h}>${table}
+ <${h}>Did any of your items not make a sound? Explain.</${h}><p>${esc(full(S.w.none))}</p>
+ <${H}>Part 5: Conclusions</${H}><${h}>What did you learn from the portfolio about how sound travels?</${h}><p>${esc(full(S.w.learn))}</p>
+ <${h}>Was your hypothesis correct?</${h}><p>${esc(full(S.w.right))}</p><${h}>A new question I have:</${h}><p>${esc(full(S.w.more))}</p>`}
+const P7=[crabPage,
+ ()=>{head('Science Fair! 🏆','Here is your whole Sound Portfolio! Check the rubric, then print it or save it as a PDF.');const rows=rubricRows(),all=rows.every(r=>r.ok);
+  $('#sb').innerHTML=`<div class="ttl" style="font-size:clamp(40px,8vw,76px)">SCIENCE FAIR! 🏆</div>
+   <h2 style="color:#fff;text-shadow:0 3px 0 #6b4bd8">✅ "I Can" Rubric</h2>${rows.map((r,i)=>`<div class="check"><span class="s">${r.ok?'✅':'⬜'}</span><span class="t">${r.t}</span><button class="ear" data-say="${esc(r.s)}">👂</button>${r.ok?'':`<button class="big pink" data-g="${r.go}">Fix it</button>`}</div>`).join('')}
+   <h2 style="color:#fff;text-shadow:0 3px 0 #6b4bd8">📄 My Sound Portfolio</h2><div class="port">${portfolioHTML(false)}</div>
+   <button class="big purple" id="readAll">🔊 READ IT TO ME</button><button class="big gold" id="printBtn">🖨️ PRINT / SAVE PDF</button><button class="big blue" id="copyBtn">📋 COPY WORDS</button>
+   <div class="panel txt" style="text-align:left">📤 <b>Turn it in:</b><br>1. Tap <b>PRINT / SAVE PDF</b>. On the iPad, pick <b>Save to Files</b> (or print it).<br>2. Open the Science lesson and find the <b>Sound Portfolio</b> drop box.<br>3. Upload the PDF. Ask Mom or Dad to help!</div>
+   <div class="navrow"><button class="big gray" id="bk">◀ BACK</button>${all&&!S.done[6]?'<button class="big green pulse" id="nx">🏆 ALL DONE!</button>':''}</div>`;
+  $('#bk').onclick=()=>{ac();show('map')};if($('#nx'))$('#nx').onclick=()=>{ac();next()};
+  $$('[data-g]').forEach(b=>b.onclick=()=>{ac();goStage(+b.dataset.g)});
+  $('#readAll').onclick=()=>{ac();say(WORDER.map(k=>full(S.w[k])).join(' ... '))};
+  $('#printBtn').onclick=()=>{ac();$('#printArea').innerHTML=portfolioHTML(true);setTimeout(()=>window.print(),300)};
+  $('#copyBtn').onclick=async()=>{ac();const t=$('.port').innerText;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}sfx('coin');$('#copyBtn').textContent='✅ COPIED!';setTimeout(()=>$('#copyBtn').textContent='📋 COPY WORDS',2500)};
+  say(all?'Your Sound Portfolio is ready! Print it or save it as a PDF, and turn it in.':'Almost there! Look for the boxes without a check, and tap fix it.')}];
+/* the science fair page stays open after "all done" */
+const PAGES=[P1,P2,P3,P4,P5,P6,P7];
+
+/* ---------- grown-ups menu ---------- */
+(()=>{const NAME="Sound Lab",b=document.getElementById('reset');b.title='Grown-ups';
+ const st=document.createElement('style');st.textContent="#reset{width:56px!important;height:56px!important;font-size:28px!important;background:rgba(255,255,255,.85)!important;box-shadow:0 4px 0 rgba(0,0,0,.15)}#gm{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}#gm.on{display:flex}#gm .gb{background:#fff;border-radius:30px;padding:22px;max-width:480px;width:100%;text-align:center;color:#222;box-shadow:0 10px 0 rgba(0,0,0,.2);max-height:92vh;overflow:auto}#gm h2{margin:0 0 6px;font-size:30px}#gm p,#gm li{font-size:19px;margin:6px 0;line-height:1.35;text-align:left}#gm button{display:block;width:100%;margin:10px 0;padding:16px;border-radius:20px;font-family:inherit;font-size:22px;font-weight:700;border:4px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.18);cursor:pointer}#gm .a{background:#2a9df4;color:#fff}#gm .r{background:#ff5a4f;color:#fff}#gm .c{background:#eee;color:#333}#gm small{color:#777;font-size:15px}";document.head.appendChild(st);
+ const m=document.createElement('div');m.id='gm';document.body.appendChild(m);
+ const fresh=()=>{try{sessionStorage.clear()}catch(_){}location.replace(location.pathname+'?v='+Date.now())};
+ const main=()=>{m.innerHTML='<div class="gb"><h2>⚙️ Grown-ups</h2><p style="text-align:center">'+NAME+'</p><button class="a" data-g="sup">🧺 Supplies list</button><button class="a" data-g="new">🔄 Get the newest version</button><button class="r" data-g="reset">🗑️ Start over (erase progress)</button><button class="c" data-g="close">✖ Close</button><small>Version: '+(window.GAMEVER||'')+'</small></div>'};
+ const sup=()=>{m.innerHTML='<div class="gb"><h2>🧺 Supplies</h2><p>Pick 3 to 5 from around the house. Include one quiet thing (like a pillow) so he can answer "Did any item not make a sound?"</p><ul><li>🍲 Pot or pan + spoon</li><li>📦 Empty tissue box or plastic tub + rubber bands stretched over it</li><li>🥛 Glass with water + spoon (tap gently, grown-up nearby)</li><li>📄 Paper to crinkle</li><li>🛏️ Pillow</li><li>🥫 Empty can or oatmeal canister + pencil</li><li>🔑 Keys</li><li>🧴 Bottle with a little rice inside (lid on tight)</li><li>🔔 Bell</li><li>🥤 Plastic cup</li></ul><p>Also: a rubber band for the warm-up, and a crayon.</p><button class="c" data-g="main">◀ Back</button></div>'};
+ const ask=()=>{m.innerHTML='<div class="gb"><h2>Start over?</h2><p>This erases all coins, drawings, and writing in '+NAME+'. It cannot be undone.</p><button class="r" data-g="yes">Yes, start over</button><button class="c" data-g="main">No, go back</button></div>'};
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();main();m.classList.add('on')});
+ m.addEventListener('click',e=>{const g=e.target.closest('[data-g]');if(!g){if(e.target===m)m.classList.remove('on');return}const k=g.dataset.g;
+  if(k==='close')m.classList.remove('on');else if(k==='new')fresh();else if(k==='reset')ask();else if(k==='main')main();else if(k==='sup')sup();
+  else if(k==='yes'){try{localStorage.removeItem(KEY)}catch(_){}fresh()}})})();
+hud();
+const VER='2026-12-03a';window.GAMEVER=VER;
+$('#verTag').textContent='Version '+VER;
+function checkUpdate(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
+ if(m&&m[1]!==VER){let tried=null;try{tried=sessionStorage.getItem('slReload')}catch(_){}if(tried===m[1])return;try{sessionStorage.setItem('slReload',m[1])}catch(_){}location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{})}
+checkUpdate();
+addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+</script>
+</body>
+</html>
