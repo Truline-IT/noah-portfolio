@@ -212,16 +212,10 @@ $('#ovOk').onclick=()=>{$('#ov').classList.remove('on');const c=ovCb;ovCb=null;c
 
 /* ---------- things to test (from around the house) ---------- */
 const ITEMS={
- pot:{n:'pot and spoon',sh:'pot',e:'🍲',w:['pot','pots','pan','spoon'],acts:['hit','tap'],with:' with a spoon',need:['spoon']},
- box:{n:'rubber band box',sh:'rubber band box',e:'📦',w:['box','rubber band','rubber bands','band','bands'],acts:['pluck','strum'],need:['bands']},
- glass:{n:'glass of water',sh:'glass',e:'🥛',w:['glass','glasses','water'],acts:['tap'],with:' gently with a spoon',need:['spoon','water']},
- paper:{n:'paper',sh:'paper',e:'📄',w:['paper'],acts:['crinkle','shake']},
- pillow:{n:'pillow',sh:'pillow',e:'🛏️',w:['pillow','pillows','cushion'],acts:['tap','hit']},
- can:{n:'can drum',sh:'can',e:'🥫',w:['can','drum','oatmeal'],acts:['tap','hit'],with:' with a pencil',need:['pencil']},
- keys:{n:'keys',sh:'keys',e:'🔑',w:['keys','key'],acts:['shake']},
- shaker:{n:'rice shaker',sh:'shaker',e:'🧴',w:['bottle','shaker','rice'],acts:['shake'],need:['rice']},
- bell:{n:'bell',sh:'bell',e:'🔔',w:['bell','bells'],acts:['ring','shake']},
- cup:{n:'plastic cup',sh:'cup',e:'🥤',w:['cup','cups','plastic'],acts:['tap','blow']}};
+ guitar:{n:'electric guitar',sh:'guitar',e:'🎸',w:['guitar','guitars','electric','string','strings'],acts:['strum','pluck']},
+ ukulele:{n:'ukulele',sh:'ukulele',e:'🪕',w:['ukulele','ukuleles','uke','string','strings'],acts:['strum','pluck']},
+ plushy:{n:'plushy',sh:'plushy',e:'🧸',w:['plushy','plushie','plush','plushies','stuffed','teddy','toy'],acts:['tap','shake','hit']},
+ wrapper:{n:'cereal bar wrapper',sh:'wrapper',e:'🍫',w:['wrapper','wrappers','cereal','bar'],acts:['crinkle','shake']}};
 const ACTS={hit:['Hit','🥁'],tap:['Tap','👆'],pluck:['Pluck','🎸'],strum:['Strum','🤘'],crinkle:['Crinkle','🤲'],shake:['Shake','🫨'],ring:['Ring','🔔'],blow:['Blow across','💨'],drop:['Drop','⬇️']};
 const item=id=>id==='custom'?S.custom:ITEMS[id];
 const myItems=()=>S.items.filter(id=>item(id));
@@ -353,7 +347,7 @@ const WR={
   need:t=>SOUNDW.test(t.toLowerCase())||hasItem(t)?null:{t:'Ask about a sound, or something that vibrates.',s:'Your question should be about a sound, or something that vibrates.'}},
  step:{h:'My own step',ic:'👣',ask:'Write one more step for your test, in your own words.',st:['Then I will','Last, I will','Next, I will']},
  hyp:{h:'My hypothesis',ic:'🤔',ask:'What do you think will happen? Name a thing, and say loud, soft, high, or low.',st:['I think the','My hypothesis is that the'],
-  need:t=>!hasItem(t)?{t:'Name one of your things, like the '+(item(myItems()[0])?.sh||'pot')+'.',s:'Name one of your things.'}:!ADJ.test(t.toLowerCase())?{t:'Say if it will be loud, soft, high, or low.'}:null},
+  need:t=>!hasItem(t)?{t:'Name one of your things, like the '+(item(myItems()[0])?.sh||'guitar')+'.',s:'Name one of your things.'}:!ADJ.test(t.toLowerCase())?{t:'Say if it will be loud, soft, high, or low.'}:null},
  none:{h:'Did any item not make a sound?',ic:'🤫',ask:'Did any of your things not make a sound? Explain why.',st:['Yes. The','No. All my things made a sound because'],
   guard:st=>{const sil=silentIds().length;if(st.startsWith('Yes')&&!sil)return 'Look at your chart. Every thing made a sound!';if(st.startsWith('No')&&sil)return 'Look at your chart. One thing had NO sound!';return null},
   need:(t,st)=>st.startsWith('Yes')?(!/because/.test(t.toLowerCase())?{t:'Tell WHY. Add the word "because".',s:'Tell why. Add the word because.'}:!hasItem(t)?{t:'Name the thing that did not make a sound.'}:null):null},
@@ -500,7 +494,7 @@ const P4=[
     if(i===got){got++;sfx('coin');if(got>=5){S.order=STEPS;save();coinAt($('#sb'),5);say('Your steps are in order! Great planning!')}draw()}
     else{sfx('boing');b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),900);$('#omsg').className='msg bad';$('#omsg').textContent='Hmm, is that next? Think about what you do '+['first','second','third','fourth','last'][got]+'.'}})};
   draw();if(got<5)say('Tap the steps in order. What do you do first?')},
- writePage('step','Your own step 👣','<div class="panel txt" style="text-align:left">Scientists add their own ideas!<br>💡 Ideas: test it two times, be careful with the glass, ask a grown-up to help.</div>'),
+ writePage('step','Your own step 👣','<div class="panel txt" style="text-align:left">Scientists add their own ideas!<br>💡 Ideas: test it two times, be gentle with the guitar strings, ask a grown-up to help.</div>'),
  ()=>{head('Plan Design Picture 🎨','Draw what your test will look like. Draw your things on the table and you listening.');
   $('#sb').innerHTML=`<div class="panel txt" style="padding:10px 14px;margin:4px 0 12px">Draw your test! Your things, the table, and YOU listening.</div><div id="padBox"></div><div class="msg" id="dmsg"></div>${nav(!!S.draw.plan)}`;wireNav();
   drawPad($('#padBox'),'plan',[...myItems().map(id=>item(id).e),'🧒','👂','🥄','📝','🪑'],()=>enableNext());say('Draw what your test will look like. Draw your things, the table, and you listening!')},
@@ -517,7 +511,7 @@ const P4=[
 /* ================= 5. TEST IT ================= */
 function testPage(n){return ()=>{const id=myItems()[n];if(!id){DIR>0?next():back();return}const it=item(id),act=S.acts[id]||it.acts[0];head(`Test ${n+1}: ${it.n}`,`${actLine(id)} Listen carefully. Then tap what you heard.`);
  const draw=()=>{const r=S.res[id]||{};const ok=(r.none||(r.v&&r.p))&&r.feel;
-  $('#sb').innerHTML=`<div class="panel"><div style="font-size:100px" id="tIc">${it.e}${ACTS[act][1]}</div><div class="txt">Go do it! <b>${esc(actLine(id))}</b><br>${id==='glass'?'⚠️ Tap gently! Ask a grown-up to help.':'Listen carefully. 👂'}</div></div>
+  $('#sb').innerHTML=`<div class="panel"><div style="font-size:100px" id="tIc">${it.e}${ACTS[act][1]}</div><div class="txt">Go do it! <b>${esc(actLine(id))}</b><br>${id==='guitar'||id==='ukulele'?'🎶 Be gentle with the strings!':'Listen carefully. 👂'}</div></div>
    <div class="row"><span class="t">Was it LOUD or SOFT?</span><div class="choice" style="margin:0">${['loud','soft'].map(o=>`<button class="opt ${r.v===o&&!r.none?'sel':''}" data-k="v" data-o="${o}"><span class="e">${PIC[o][1]}</span>${PIC[o][0]}</button>`).join('')}</div></div>
    <div class="row"><span class="t">Was it HIGH or LOW?</span><div class="choice" style="margin:0">${['high','low'].map(o=>`<button class="opt ${r.p===o&&!r.none?'sel':''}" data-k="p" data-o="${o}"><span class="e">${PIC[o][1]}</span>${PIC[o][0]}</button>`).join('')}</div></div>
    <div class="row"><span class="t">Or... no sound at all?</span><button class="opt ${r.none?'sel':''}" data-k="none" data-o="1"><span class="e">🤫</span>NO SOUND</button></div>
@@ -611,18 +605,48 @@ function portfolioHTML(forPrint){const ids=myItems(),li=a=>`<ul>${a.map(x=>`<li>
  <${h}>Did any of your items not make a sound? Explain.</${h}><p>${esc(full(S.w.none))}</p>
  <${H}>Part 5: Conclusions</${H}><${h}>What did you learn from the portfolio about how sound travels?</${h}><p>${esc(full(S.w.learn))}</p>
  <${h}>Was your hypothesis correct?</${h}><p>${esc(full(S.w.right))}</p><${h}>A new question I have:</${h}><p>${esc(full(S.w.more))}</p>`}
+
+/* ---------- PDF for Canva: real text so Canva makes editable text boxes ---------- */
+function loadJsPDF(){if(window.jspdf)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+const imgSize=src=>new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r(null);im.src=src});
+async function canvaPDF(){await loadJsPDF();const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'});
+ const W=612,Hh=792,M=60,CW=W-2*M;let y=M;const ids=myItems();
+ const T=x=>String(x||'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x20-\x7E -ÿ]/g,'').replace(/\s+/g,' ').trim();
+ const room=h=>{if(y+h>Hh-M){doc.addPage();y=M}};
+ const text=(t,{size=14,bold=false,center=false,indent=0,gap=4,color=[0,0,0]}={})=>{t=T(t);if(!t)return;doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);
+  const lines=doc.splitTextToSize(t,CW-indent),lh=size*1.35;lines.forEach(l=>{room(lh);doc.text(l,center?W/2:M+indent,y+size,{align:center?'center':'left'});y+=lh});y+=gap};
+ const H2=t=>{y+=10;room(60);text(t,{size:18,bold:true,color:[60,40,140],gap:2})};
+ const H4=t=>text(t,{size:13,bold:true,gap:2});
+ const list=(a,num)=>a.forEach((x,i)=>text((num?(i+1)+'. ':'- ')+T(x),{indent:14,gap:1}));
+ const pic=async k=>{const src=S.draw[k];if(!src)return;const d=await imgSize(src);if(!d)return;let w=Math.min(CW*.7,d[0]),h=w*d[1]/d[0];if(h>230){h=230;w=h*d[0]/d[1]}room(h+8);doc.addImage(src,src.startsWith('data:image/jpeg')?'JPEG':'PNG',M,y,w,h);y+=h+10};
+ text('Science 1A: Sound Portfolio',{size:24,bold:true,center:true,gap:2});text('Name: Noah',{size:16,center:true,gap:10});
+ H2('Part 1: Ask Questions');H4('Write a question that relates to objects which make sounds using vibrations.');text(full(S.w.q));
+ H2('Part 2: Brainstorm');H4('Items I can use to test their sounds and the vibrations they make:');list(ids.map(id=>item(id).n));await pic('items');
+ H2('Part 3: Design');H4('Materials Needed');list([...ids.map(id=>item(id).n),...S.mat.filter(t=>t!=='car').map(t=>TOOLS[t][0])]);
+ H4('Steps of my investigation');list([...S.order,full(S.w.step)],true);H4('How I will make each sound');list(ids.map(actLine));
+ H4('Plan Design Picture');await pic('plan');
+ H4('Hypothesis: Which sounds will the item make?');text(full(S.w.hyp));list(ids.map(id=>{const p=S.pred[id]||{};return `${item(id).n}: I predict ${p.v||'?'} and ${p.p||'?'}`}));
+ H2('Part 4: Investigate');room(150);H4('Data Collection');
+ const cols=['Item','Loud Sound','Soft Sound','High Sound','Low Sound'],cw=[CW-4*80,80,80,80,80],rh=28;
+ const row=(cells,bold)=>{room(rh);let x=M;doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(12);doc.setTextColor(0,0,0);doc.setDrawColor(0);cells.forEach((c,i)=>{doc.rect(x,y,cw[i],rh);doc.text(doc.splitTextToSize(T(c),cw[i]-10)[0]||'',i?x+cw[i]/2:x+6,y+18,{align:i?'center':'left'});x+=cw[i]});y+=rh};
+ row(cols,true);ids.forEach(id=>{const r=S.res[id]||{},ck=b=>b?'X':'';row([item(id).n+(r.none?' (no sound)':''),ck(r.v==='loud'&&!r.none),ck(r.v==='soft'&&!r.none),ck(r.p==='high'&&!r.none),ck(r.p==='low'&&!r.none)])});y+=12;
+ H4('Did any of your items not make a sound? Explain.');text(full(S.w.none));
+ H2('Part 5: Conclusions');H4('What did you learn from the portfolio about how sound travels?');text(full(S.w.learn));
+ H4('Was your hypothesis correct?');text(full(S.w.right));H4('A new question I have:');text(full(S.w.more));
+ doc.save('Noah Sound Portfolio.pdf');return doc}
 const P7=[crabPage,
  ()=>{head('Science Fair! 🏆','Here is your whole Sound Portfolio! Check the rubric, then print it or save it as a PDF.');const rows=rubricRows(),all=rows.every(r=>r.ok);
   $('#sb').innerHTML=`<div class="ttl" style="font-size:clamp(40px,8vw,76px)">SCIENCE FAIR! 🏆</div>
    <h2 style="color:#fff;text-shadow:0 3px 0 #6b4bd8">✅ "I Can" Rubric</h2>${rows.map((r,i)=>`<div class="check"><span class="s">${r.ok?'✅':'⬜'}</span><span class="t">${r.t}</span><button class="ear" data-say="${esc(r.s)}">👂</button>${r.ok?'':`<button class="big pink" data-g="${r.go}">Fix it</button>`}</div>`).join('')}
    <h2 style="color:#fff;text-shadow:0 3px 0 #6b4bd8">📄 My Sound Portfolio</h2><div class="port">${portfolioHTML(false)}</div>
-   <button class="big purple" id="readAll">🔊 READ IT TO ME</button><button class="big gold" id="printBtn">🖨️ PRINT / SAVE PDF</button><button class="big blue" id="copyBtn">📋 COPY WORDS</button>
-   <div class="panel txt" style="text-align:left">📤 <b>Turn it in:</b><br>1. Tap <b>PRINT / SAVE PDF</b>. On the iPad, pick <b>Save to Files</b> (or print it).<br>2. Open the Science lesson and find the <b>Sound Portfolio</b> drop box.<br>3. Upload the PDF. Ask Mom or Dad to help!</div>
+   <button class="big purple" id="readAll">🔊 READ IT TO ME</button><button class="big gold" id="printBtn">🖨️ PRINT / SAVE PDF</button><button class="big green" id="canvaBtn">🎨 SAVE PDF FOR CANVA</button><button class="big blue" id="copyBtn">📋 COPY WORDS</button>
+   <div class="panel txt" style="text-align:left">📤 <b>Turn it in:</b><br>1. Tap <b>PRINT / SAVE PDF</b>. On the iPad, pick <b>Save to Files</b> (or print it).<br>2. Open the Science lesson and find the <b>Sound Portfolio</b> drop box.<br>3. Upload the PDF. Ask Mom or Dad to help!<br>🎨 <b>Want to decorate it?</b> Tap <b>SAVE PDF FOR CANVA</b>, then upload it in Canva and add stickers, pictures and colors.</div>
    <div class="navrow"><button class="big gray" id="bk">◀ BACK</button>${all&&!S.done[6]?'<button class="big green pulse" id="nx">🏆 ALL DONE!</button>':''}</div>`;
   $('#bk').onclick=()=>{ac();show('map')};if($('#nx'))$('#nx').onclick=()=>{ac();next()};
   $$('[data-g]').forEach(b=>b.onclick=()=>{ac();goStage(+b.dataset.g)});
   $('#readAll').onclick=()=>{ac();say(WORDER.map(k=>full(S.w[k])).join(' ... '))};
   $('#printBtn').onclick=()=>{ac();$('#printArea').innerHTML=portfolioHTML(true);setTimeout(()=>window.print(),300)};
+  $('#canvaBtn').onclick=()=>{ac();const b=$('#canvaBtn');b.textContent='⏳ MAKING PDF...';canvaPDF().then(()=>{sfx('coin');b.textContent='✅ PDF SAVED!';say('Your PDF is saved! Upload it to Canva to decorate it.')}).catch(e=>{b.textContent='🎨 SAVE PDF FOR CANVA';say('Oops, the PDF did not work. Try print instead.')}).finally(()=>setTimeout(()=>{if(b.isConnected)b.textContent='🎨 SAVE PDF FOR CANVA'},4000))};
   $('#copyBtn').onclick=async()=>{ac();const t=$('.port').innerText;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}sfx('coin');$('#copyBtn').textContent='✅ COPIED!';setTimeout(()=>$('#copyBtn').textContent='📋 COPY WORDS',2500)};
   say(all?'Your Sound Portfolio is ready! Print it or save it as a PDF, and turn it in.':'Almost there! Look for the boxes without a check, and tap fix it.')}];
 /* the science fair page stays open after "all done" */
@@ -634,14 +658,14 @@ const PAGES=[P1,P2,P3,P4,P5,P6,P7];
  const m=document.createElement('div');m.id='gm';document.body.appendChild(m);
  const fresh=()=>{try{sessionStorage.clear()}catch(_){}location.replace(location.pathname+'?v='+Date.now())};
  const main=()=>{m.innerHTML='<div class="gb"><h2>⚙️ Grown-ups</h2><p style="text-align:center">'+NAME+'</p><button class="a" data-g="sup">🧺 Supplies list</button><button class="a" data-g="new">🔄 Get the newest version</button><button class="r" data-g="reset">🗑️ Start over (erase progress)</button><button class="c" data-g="close">✖ Close</button><small>Version: '+(window.GAMEVER||'')+'</small></div>'};
- const sup=()=>{m.innerHTML='<div class="gb"><h2>🧺 Supplies</h2><p>Pick 3 to 5 from around the house. Include one quiet thing (like a pillow) so he can answer "Did any item not make a sound?"</p><ul><li>🍲 Pot or pan + spoon</li><li>📦 Empty tissue box or plastic tub + rubber bands stretched over it</li><li>🥛 Glass with water + spoon (tap gently, grown-up nearby)</li><li>📄 Paper to crinkle</li><li>🛏️ Pillow</li><li>🥫 Empty can or oatmeal canister + pencil</li><li>🔑 Keys</li><li>🧴 Bottle with a little rice inside (lid on tight)</li><li>🔔 Bell</li><li>🥤 Plastic cup</li></ul><p>Also: a rubber band for the warm-up, and a crayon.</p><button class="c" data-g="main">◀ Back</button></div>'};
+ const sup=()=>{m.innerHTML='<div class="gb"><h2>🧺 Supplies</h2><p>The things Noah found around the house:</p><ul><li>🎸 Electric guitar (unplugged is fine)</li><li>🪕 Ukulele</li><li>🧸 Plushy (the quiet one, so he can answer "Did any item not make a sound?")</li><li>🍫 Cereal bar wrapper</li></ul><p>He can add one more with "Something else." Also: a rubber band for the warm-up, and a crayon.</p><button class="c" data-g="main">◀ Back</button></div>'};
  const ask=()=>{m.innerHTML='<div class="gb"><h2>Start over?</h2><p>This erases all coins, drawings, and writing in '+NAME+'. It cannot be undone.</p><button class="r" data-g="yes">Yes, start over</button><button class="c" data-g="main">No, go back</button></div>'};
  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();main();m.classList.add('on')});
  m.addEventListener('click',e=>{const g=e.target.closest('[data-g]');if(!g){if(e.target===m)m.classList.remove('on');return}const k=g.dataset.g;
   if(k==='close')m.classList.remove('on');else if(k==='new')fresh();else if(k==='reset')ask();else if(k==='main')main();else if(k==='sup')sup();
   else if(k==='yes'){try{localStorage.removeItem(KEY)}catch(_){}fresh()}})})();
 hud();
-const VER='2026-12-03b';window.GAMEVER=VER;
+const VER='2026-12-07a';window.GAMEVER=VER;
 $('#verTag').textContent='Version '+VER;
 function checkUpdate(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
  if(m&&m[1]!==VER){let tried=null;try{tried=sessionStorage.getItem('slReload')}catch(_){}if(tried===m[1])return;try{sessionStorage.setItem('slReload',m[1])}catch(_){}location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{})}
