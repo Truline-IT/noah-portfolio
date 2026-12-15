@@ -45,6 +45,8 @@ input{font-family:inherit}
 .hint{font-size:18px;font-weight:600;opacity:.75;margin-top:4px}
 .msg{margin-top:10px;font-size:clamp(19px,3.8vw,25px);font-weight:700;min-height:1.3em}
 .msg.bad{color:#d0352b}.msg.ok{color:#139c4b}
+.msg:not(:empty){display:inline-block;background:#fff8ea;border-radius:18px;padding:6px 14px;box-shadow:0 4px 0 var(--sh)}
+#sb>.hint,#smBox>.hint{color:#fff;opacity:.9}
 .dots{display:flex;gap:6px;justify-content:center;margin:2px 0 10px}.dots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid #fff}.dots i.on{background:#f6c343}.dots i.done{background:#2ecc71}
 .navrow{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px}
@@ -195,6 +197,7 @@ input{font-family:inherit}
  #printArea .plan .eq{font-size:26px;font-weight:bold}
  #printArea .plan .blk{break-inside:avoid;margin-bottom:8px}
 }
+@media (max-width:560px){.step .lb{flex:1 1 100%;text-align:center}}
 </style>
 </head>
 <body>
@@ -618,7 +621,7 @@ const PAGES=[P0,framePages('add'),framePages('sub'),framePages('cmp'),framePages
   if(k==='close')m.classList.remove('on');else if(k==='new')fresh();else if(k==='reset')ask();else if(k==='main')main();else if(k==='how')how();
   else if(k==='yes'){try{localStorage.removeItem(KEY)}catch(_){}fresh()}})})();
 hud();
-const VER='2026-12-15b';window.GAMEVER=VER;
+const VER='2026-12-15d';window.GAMEVER=VER;
 $('#verTag').textContent='Version '+VER;
 function checkUpdate(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
  if(m&&m[1]!==VER){let tried=null;try{tried=sessionStorage.getItem('mgReload')}catch(_){}if(tried===m[1])return;try{sessionStorage.setItem('mgReload',m[1])}catch(_){}location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{})}
