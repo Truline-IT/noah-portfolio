@@ -383,6 +383,7 @@ function eqIssue(k,s){const P=prob(k),A=answer(k),e=parseEq(s);
  if(forms.some(f=>f[0]===e.x&&f[1]===e.op&&f[2]===e.y&&f[3]===e.r))return null;
  const val=e.op==='+'?e.x+e.y:e.x-e.y;
  if(k==='add'&&e.op==='−')return 'Your problem puts groups together. Putting together uses plus ( + ).';
+ if(k==='cmp'&&e.op==='+'&&[P.a,P.b].includes(e.x)&&[P.a,P.b].includes(e.y))return 'Comparing is not putting the groups together. Find how many MORE. You can use minus ( − ).';
  if(k==='sub'&&e.op==='+')return 'Some go away in your problem. Taking away uses minus ( − ).';
  /* right numbers + sign, wrong answer */
  if(forms.some(f=>f[0]===e.x&&f[1]===e.op&&f[2]===e.y))return 'Check your answer! Count the things in your picture again.';
@@ -395,10 +396,10 @@ function eqPad(el,get,set,onChange){const draw=()=>{const s=get();el.querySelect
 
 /* ---------- strip model ---------- */
 function stripCfg(k){const P=prob(k),A=answer(k),t=TH(P);
- if(k==='add')return {rows:[{who:'',parts:[{id:'p1',c:'#5fb8ff',n:'Blue part',want:P.a,lab:[P.a],tip:`The blue part is the ${t.pl} you have at first.`},{id:'p2',c:'#ffb05f',n:'Orange part',want:P.b,lab:[P.b],tip:`The orange part is the ${t.pl} you get.`}]}],whole:{want:[A,'?'],tip:'The whole is all of them together.'}};
- if(k==='sub')return {rows:[{who:'',parts:[{id:'p1',c:'#5fb8ff',n:'Blue part (left)',want:A,lab:[A,'?'],tip:`The blue part is the ${t.pl} that are left.`},{id:'p2',c:'#ff8a80',n:'Red part (gone)',want:P.b,lab:[P.b],x:1,tip:`The red part is the ${t.pl} that go away.`}]}],whole:{want:[P.a],top:1,tip:`The whole is all the ${t.pl} you had at the start.`}};
- if(k==='cmp'){const w=WHO[P.who||0][1];return {rows:[{who:'Me',parts:[{id:'p1',c:'#5fb8ff',n:'My bar',want:P.a,lab:[P.a],tip:`Your bar shows your ${t.pl}.`}]},{who:w,parts:[{id:'p2',c:'#ffb05f',n:w+"'s bar",want:P.b,lab:[P.b],tip:`This bar shows ${WHO[P.who||0][0]}'s ${t.pl}.`}]}],diff:{want:[A,'?'],tip:'The dashed part shows how many more.'}}}
- return {rows:[{who:'',parts:[{id:'p1',c:'#5fb8ff',n:'Blue part (first)',want:P.a,lab:[P.a],tip:`The blue part is the ${t.pl} you have at first.`},{id:'p2',c:'#7ee3a0',n:'Green part (the more I got)',want:A,lab:[A,'?'],tip:'The green part is the missing number, the ones you got.'}]}],whole:{want:[P.b],tip:`The whole is how many ${t.pl} you have now.`}}}
+ if(k==='add')return {rows:[{who:'',parts:[{id:'p1',c:'#5fb8ff',n:'the blue part',want:P.a,lab:[P.a],tip:`The blue part is the ${t.pl} you have at first.`},{id:'p2',c:'#ffb05f',n:'the orange part',want:P.b,lab:[P.b],tip:`The orange part is the ${t.pl} you get.`}]}],whole:{want:[A,'?'],tip:'The whole is all of them together.'}};
+ if(k==='sub')return {rows:[{who:'',parts:[{id:'p1',c:'#5fb8ff',n:'the blue part (left)',want:A,lab:[A,'?'],tip:`The blue part is the ${t.pl} that are left.`},{id:'p2',c:'#ff8a80',n:'the red part (gone)',want:P.b,lab:[P.b],x:1,tip:`The red part is the ${t.pl} that go away.`}]}],whole:{want:[P.a],tip:`The whole is all the ${t.pl} you had at the start.`}};
+ if(k==='cmp'){const w=WHO[P.who||0][1];return {rows:[{who:'Me',parts:[{id:'p1',c:'#5fb8ff',n:'your bar',want:P.a,lab:[P.a],tip:`Your bar shows your ${t.pl}.`}]},{who:w,parts:[{id:'p2',c:'#ffb05f',n:WHO[P.who||0][0]+"'s bar",want:P.b,lab:[P.b],tip:`This bar shows ${WHO[P.who||0][0]}'s ${t.pl}.`}]}],diff:{want:[A,'?'],tip:'The dashed part shows how many more.'}}}
+ return {rows:[{who:'',parts:[{id:'p1',c:'#5fb8ff',n:'the blue part (first)',want:P.a,lab:[P.a],tip:`The blue part is the ${t.pl} you have at first.`},{id:'p2',c:'#7ee3a0',n:'the green part (the ones I got)',want:A,lab:[A,'?'],tip:'The green part is the missing number, the ones you got.'}]}],whole:{want:[P.b],tip:`The whole is how many ${t.pl} you have now.`}}}
 function stripState(k){const s=S.strip[k]||(S.strip[k]={len:{},lab:{}});return s}
 function stripHTML(k,st,max=20){const cfg=stripCfg(k),L=id=>st.len[id]||0,lab=id=>st.lab[id]??'';
  const rowTot=r=>r.parts.reduce((s,p)=>s+L(p.id),0);const W=n=>`${n/max*100}%`;
@@ -410,13 +411,13 @@ function stripHTML(k,st,max=20){const cfg=stripCfg(k),L=id=>st.len[id]||0,lab=id
  if(cfg.whole&&!cfg.whole.top){const tot=rowTot(cfg.rows[0]);h+=`<div class="whole" style="width:${W(tot)};${pad};${tot?'':'display:none'}"><span class="lab">${esc(lab('whole'))||'&nbsp;'}</span></div><div style="height:30px"></div>`}
  return `<div class="sm" style="padding-left:${cfg.rows.some(r=>r.who)?6:10}px">${h}</div>`}
 function stripIssue(k,st){const cfg=stripCfg(k),L=id=>st.len[id]||0;
- for(const r of cfg.rows)for(const p of r.parts){if(!L(p.id))return `Make the ${p.n.toLowerCase()} with the + button.`;if(L(p.id)!==p.want)return `Check the ${p.n.toLowerCase()}. ${p.tip} Look at your problem!`}
+ for(const r of cfg.rows)for(const p of r.parts){if(!L(p.id))return `Make ${p.n} with the + button.`;if(L(p.id)!==p.want)return `Check ${p.n}. ${p.tip} Look at your problem!`}
  const ok=(id,arr)=>{const v=String(st.lab[id]??'').trim();return arr.some(a=>String(a)===v)};
- for(const r of cfg.rows)for(const p of r.parts){const v=String(st.lab[p.id]??'').trim();if(!v)return `Write a number for the ${p.n.toLowerCase()}.`;if(!ok(p.id,p.lab))return `Check the number on the ${p.n.toLowerCase()}. Count its boxes!`}
+ for(const r of cfg.rows)for(const p of r.parts){const v=String(st.lab[p.id]??'').trim();if(!v)return `Write a number for ${p.n}.`;if(!ok(p.id,p.lab))return `Check the number on ${p.n}. Count its boxes!`}
  if(cfg.whole){const v=String(st.lab.whole??'').trim();if(!v)return 'Write a number for the whole bar.';if(!ok('whole',cfg.whole.want))return `Check the whole number. ${cfg.whole.tip}`}
  if(cfg.diff){const v=String(st.lab.diff??'').trim();if(!v)return 'Write a number (or ?) for the dashed part.';if(!ok('diff',cfg.diff.want))return `Check the dashed part. Count its boxes!`}
  return null}
-function stripPNG(k,st){const cfg=stripCfg(k),L=id=>st.len[id]||0,lab=id=>String(st.lab[id]??'');const max=20,cw=36,lx=cfg.rows.some(r=>r.who)?130:20,W=lx+max*cw+20;
+function stripPNG(k,st){const cfg=stripCfg(k),L=id=>st.len[id]||0,lab=id=>String(st.lab[id]??'');const used=Math.max(1,...cfg.rows.map(r=>r.parts.reduce((s,p)=>s+L(p.id),0))),max=Math.max(6,used),cw=Math.min(48,Math.floor(560/max)),lx=cfg.rows.some(r=>r.who)?130:20,W=lx+max*cw+20;
  const rowsH=cfg.rows.length*90,H=60+rowsH+(cfg.whole?60:10);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
  g.font='bold 26px Arial';g.textAlign='center';g.textBaseline='middle';let y=50;const top=cfg.whole&&cfg.whole.top;if(top)y+=40;
  const rowTot=r=>r.parts.reduce((s,p)=>s+L(p.id),0);
@@ -438,7 +439,7 @@ const MATHW='altogether total left more fewer less than equals plus minus add ad
 function dict(){const base=new Set([...COMMON,...MATHW,...NUMW,...THINGS.flatMap(t=>[t.n,t.pl])]);const set=new Set([...base,...TOPW]);[...set].forEach(x=>{['s','es','ed','ing','d','er','est','ly','y'].forEach(e=>set.add(x+e));if(/e$/.test(x))set.add(x.slice(0,-1)+'ing');if(/[^aeiou]y$/.test(x)){set.add(x.slice(0,-1)+'ied');set.add(x.slice(0,-1)+'ies')}});set.base=base;return set}
 let DICT=null;
 function spellIssue(tx){DICT=DICT||dict();const okW=S.okWords||[];for(const raw of tx.match(/[A-Za-z']+/g)||[]){const x=raw.toLowerCase().replace(/'s$/,'');if(x.length<3||DICT.has(x)||okW.includes(x))continue;
-  let best=null,bd=99;for(const d of DICT.base){if(Math.abs(d.length-x.length)>2)continue;const v=lev(x,d);if(v<bd&&v<=(d.length>=6?3:2)&&(v<=1||d[0]===x[0])){bd=v;best=d}}
+  let best=null,bd=99;for(const d of DICT.base){if(Math.abs(d.length-x.length)>2)continue;const v=lev(x,d);if((v<bd||(v===bd&&d.slice(-1)===x.slice(-1)))&&v<=(d.length>=6?3:2)&&(v<=1||d[0]===x[0])){bd=v;best=d}}
   return {soft:x,t:best?`Check the spelling of "${raw}". Did you mean "${best}"?`:`Check the spelling of "${raw}".`}}return null}
 const toNum=w=>/^\d+$/.test(w)?+w:NUMW.indexOf(w);
 function wordsIssue(k,tx){const P=prob(k),t=TH(P),A=answer(k),raw=String(tx||'').trim();
@@ -520,11 +521,11 @@ function eqPage(k){return ()=>{const P=prob(k);head('Write the equation! 🔢','
  say('Write an equation that matches your picture. Find the answer too!')}}
 function stripPage(k,onOk){const warm=k==='warm';const kk=warm?'add':k;
  const st=warm?(S.warm.st||(S.warm.st={len:{},lab:{}})):stripState(k);
- const cfg=warm?{rows:[{who:'',parts:[{id:'p1',c:'#5fb8ff',n:'Blue part',want:2,lab:[2],tip:'The blue part is the 2 cats.'},{id:'p2',c:'#ffb05f',n:'Orange part',want:3,lab:[3],tip:'The orange part is the 3 dogs.'}]}],whole:{want:[5,'?'],tip:'The whole is all the animals.'}}:stripCfg(k);
+ const cfg=warm?{rows:[{who:'',parts:[{id:'p1',c:'#5fb8ff',n:'the blue part',want:2,lab:[2],tip:'The blue part is the 2 cats.'},{id:'p2',c:'#ffb05f',n:'the orange part',want:3,lab:[3],tip:'The orange part is the 3 dogs.'}]}],whole:{want:[5,'?'],tip:'The whole is all the animals.'}}:stripCfg(k);
  const okKey=warm?'ok':k,okObj=warm?S.warm:S.stripOk;
- const draw=()=>{const ids=cfg.rows.flatMap(r=>r.parts);
-  $('#smBox').innerHTML=(warm?stripHTMLc(cfg,st):stripHTML(k,st))+ids.map(p=>stepper(p.id,`<span class="sw" style="display:inline-block;width:26px;height:26px;border-radius:8px;border:3px solid #2b1838;background:${p.c};vertical-align:middle"></span> ${esc(p.n)}`,st.len[p.id]||0,0,20)).join('')+
-   `<div class="labs">${ids.map(p=>`<label class="lin"><span class="sw" style="background:${p.c}"></span>${esc(p.n.replace(/ \(.*\)/,''))}<input data-l="${p.id}" inputmode="numeric" maxlength="2" value="${esc(st.lab[p.id]??'')}"></label>`).join('')}${cfg.whole?`<label class="lin">⎵ Whole<input data-l="whole" inputmode="numeric" maxlength="2" value="${esc(st.lab.whole??'')}"></label>`:''}${cfg.diff?`<label class="lin"><span class="sw" style="border-style:dashed;border-color:#8e5cff"></span>How many more<input data-l="diff" inputmode="numeric" maxlength="2" value="${esc(st.lab.diff??'')}"></label>`:''}</div><div class="hint">Type a number in each box. You can type ? for the part you don't know yet.</div>`;
+ const cap=n=>{n=n.replace(/^the /,'');return n[0].toUpperCase()+n.slice(1)};const draw=()=>{const ids=cfg.rows.flatMap(r=>r.parts);
+  $('#smBox').innerHTML=(warm?stripHTMLc(cfg,st):stripHTML(k,st))+ids.map(p=>stepper(p.id,`<span class="sw" style="display:inline-block;width:26px;height:26px;border-radius:8px;border:3px solid #2b1838;background:${p.c};vertical-align:middle"></span> ${esc(cap(p.n))}`,st.len[p.id]||0,0,20)).join('')+
+   `<div class="labs">${ids.map(p=>`<label class="lin"><span class="sw" style="background:${p.c}"></span>${esc(cap(p.n).replace(/ \(.*\)/,''))}<input data-l="${p.id}" inputmode="numeric" maxlength="2" value="${esc(st.lab[p.id]??'')}"></label>`).join('')}${cfg.whole?`<label class="lin">⎵ Whole<input data-l="whole" inputmode="numeric" maxlength="2" value="${esc(st.lab.whole??'')}"></label>`:''}${cfg.diff?`<label class="lin"><span class="sw" style="border-style:dashed;border-color:#8e5cff"></span>How many more<input data-l="diff" inputmode="numeric" maxlength="2" value="${esc(st.lab.diff??'')}"></label>`:''}</div><div class="hint">Type a number in each box. You can type ? for the part you don't know yet.</div>`;
   $$('#smBox .pm').forEach(b=>b.onclick=()=>{ac();const id=b.dataset.id,d=+b.dataset.d;const row=cfg.rows.find(r=>r.parts.some(p=>p.id===id));const tot=row.parts.reduce((s,p)=>s+(st.len[p.id]||0),0);const v=(st.len[id]||0)+d;if(v<0||(d>0&&tot>=20)){sfx('boing');return}st.len[id]=v;okObj[okKey]=0;save();tone(330+v*25,.1,'triangle',.2);draw();lock()});
   $$('#smBox input').forEach(inp=>inp.oninput=()=>{const v=inp.value.replace(/[^0-9?]/g,'').slice(0,2);inp.value=v;st.lab[inp.dataset.l]=v;okObj[okKey]=0;save();const p=$('#smBox .sm');if(p)p.outerHTML=warm?stripHTMLc(cfg,st):stripHTML(k,st);lock()})};
  const lock=()=>{const n=$('#nx');if(n&&!okObj[okKey]){n.disabled=true;n.classList.remove('pulse')}};
@@ -535,8 +536,8 @@ function stripPage(k,onOk){const warm=k==='warm';const kk=warm?'add':k;
 /* warm-up uses a fixed config */
 function stripHTMLc(cfg,st){const L=id=>st.len[id]||0,tot=cfg.rows[0].parts.reduce((s,p)=>s+L(p.id),0),W=n=>`${n/20*100}%`;
  return `<div class="sm"><div class="smrow"><div class="bar">${cfg.rows[0].parts.map(p=>L(p.id)?`<div class="part" style="width:${W(L(p.id))};background:${p.c}">${'<i></i>'.repeat(L(p.id))}<span class="lab">${esc(st.lab[p.id]??'')}</span></div>`:'').join('')}</div></div><div class="whole" style="width:${W(tot)};${tot?'':'display:none'}"><span class="lab">${esc(st.lab.whole??'')||'&nbsp;'}</span></div><div style="height:30px"></div></div>`}
-function stripIssueC(cfg,st){const L=id=>st.len[id]||0;for(const p of cfg.rows[0].parts){if(!L(p.id))return `Make the ${p.n.toLowerCase()} with the + button.`;if(L(p.id)!==p.want)return `Check the ${p.n.toLowerCase()}. ${p.tip}`}
- for(const p of cfg.rows[0].parts){const v=String(st.lab[p.id]??'').trim();if(!v)return `Write a number for the ${p.n.toLowerCase()}.`;if(!p.lab.map(String).includes(v))return `Check the number on the ${p.n.toLowerCase()}. Count its boxes!`}
+function stripIssueC(cfg,st){const L=id=>st.len[id]||0;for(const p of cfg.rows[0].parts){if(!L(p.id))return `Make ${p.n} with the + button.`;if(L(p.id)!==p.want)return `Check ${p.n}. ${p.tip}`}
+ for(const p of cfg.rows[0].parts){const v=String(st.lab[p.id]??'').trim();if(!v)return `Write a number for ${p.n}.`;if(!p.lab.map(String).includes(v))return `Check the number on ${p.n}. Count its boxes!`}
  const v=String(st.lab.whole??'').trim();if(!v)return 'Write a number for the whole.';if(!cfg.whole.want.map(String).includes(v))return 'Check the whole. Count all the boxes!';return null}
 function wordsPage(k){return ()=>{const P=prob(k),t=TH(P);head('Answer with words! ✏️','Write your answer in a sentence. Tell how many, and what you counted.');
  const sv=S.w[k]||'';const starters={add:['I have','Now I have','There are'],sub:['I have','There are','Now I have'],cmp:['I have','Mom has','There are'],mis:['I got','I get','I have']}[k].map(s=>s.replace('Mom',WHO[P.who||0][1]));
@@ -617,7 +618,7 @@ const PAGES=[P0,framePages('add'),framePages('sub'),framePages('cmp'),framePages
   if(k==='close')m.classList.remove('on');else if(k==='new')fresh();else if(k==='reset')ask();else if(k==='main')main();else if(k==='how')how();
   else if(k==='yes'){try{localStorage.removeItem(KEY)}catch(_){}fresh()}})})();
 hud();
-const VER='2026-12-15a';window.GAMEVER=VER;
+const VER='2026-12-15b';window.GAMEVER=VER;
 $('#verTag').textContent='Version '+VER;
 function checkUpdate(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
  if(m&&m[1]!==VER){let tried=null;try{tried=sessionStorage.getItem('mgReload')}catch(_){}if(tried===m[1])return;try{sessionStorage.setItem('mgReload',m[1])}catch(_){}location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{})}
