@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Math Gallery">
+<meta name="theme-color" content="#2fa3c7">
+<title>Noah's Mathsterpiece Gallery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%96%BC%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#183a4a;--sh:#a9d9e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);background:linear-gradient(#ffd9f3,#d8c9ff 45%,#9d8cff);touch-action:manipulation}
+button{font-family:inherit;cursor:pointer;border:none;padding:0;color:inherit}
+#hud{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+.round{width:72px;height:72px;border-radius:24px;background:#fff;font-size:36px;box-shadow:0 7px 0 var(--sh),0 10px 18px rgba(0,0,0,.12)}
+.round:active{transform:translateY(6px);box-shadow:0 1px 0 var(--sh)}
+.coins{display:flex;align-items:center;gap:8px;background:linear-gradient(#fff7c2,#ffd84a);font-weight:700;font-size:34px;padding:8px 24px 8px 14px;border-radius:40px;box-shadow:0 7px 0 #d69e00;border:4px solid #fff;color:#6b4200}
+.coins.bump{animation:bump .4s}@keyframes bump{50%{transform:scale(1.25)}}
+.screen{position:fixed;inset:0;display:none;overflow-y:auto;padding:96px 14px 80px}
+.screen.on{display:block;animation:fade .35s}@keyframes fade{from{opacity:0;transform:scale(.97)}}
+.wrap{max-width:900px;margin:0 auto;text-align:center}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-40px) scale(1.12)}}
+@keyframes buzz{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,-1px)}}
+.wig{animation:wig .45s 2}.buzz{animation:buzz .08s 10}
+.big{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:80px;padding:12px 30px;border-radius:30px;border:5px solid #fff;font-size:28px;font-weight:700;color:#fff;box-shadow:0 9px 0 rgba(0,0,0,.2),0 14px 22px rgba(0,0,0,.12);margin:6px}
+.big:active{transform:translateY(7px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.big[disabled]{opacity:.4;pointer-events:none}
+.green{background:linear-gradient(#7dffa8,#1fc764);color:#064d22}.pink{background:linear-gradient(#ffb0cb,#ff4f8b)}.purple{background:linear-gradient(#c6a8ff,#8e5cff)}.gold{background:linear-gradient(#ffe46b,#ffb300);color:#5a3500}.blue{background:linear-gradient(#8ee8ff,#2a9df4)}.gray{background:linear-gradient(#f3f0fa,#d6d0e6);color:#4a4060}
+.huge{font-size:42px;min-height:104px;padding:16px 56px;border-radius:40px}
+/* stage pages */
+.dots{display:flex;gap:6px;justify-content:center;margin:2px 0 10px}.dots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.6);border:2px solid #fff}.dots i.on{background:#ff4f8b}.dots i.done{background:#2ecc71}
+.navrow{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative;background:#fff;border-radius:28px;border:6px solid #fff;padding:12px 6px;box-shadow:0 9px 0 var(--sh);font-size:21px;font-weight:700}
+.card .e{display:block;font-size:60px;line-height:1.15}
+.card.sel{border-color:#2ecc71;background:#e8fff0;box-shadow:0 9px 0 #19a35a}
+.card.sel::after{content:'✅';position:absolute;top:-14px;right:-8px;font-size:32px}
+.card:active{transform:translateY(5px)}
+.choice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.opt{background:#fff;border:5px solid #e4dcf7;border-radius:24px;padding:10px 16px;font-size:clamp(20px,4vw,26px);font-weight:700;box-shadow:0 6px 0 var(--sh);min-width:130px}
+.opt .e{font-size:40px;display:block}
+.opt.sel{border-color:#ff4f8b;background:#ffe3ee;box-shadow:0 6px 0 #d0306b}
+.opt:active{transform:translateY(5px)}
+.row{display:flex;align-items:center;gap:12px;background:#fff;border-radius:26px;padding:12px;margin:12px 0;box-shadow:0 7px 0 var(--sh);text-align:left;flex-wrap:wrap}
+.row .e{font-size:50px;flex:0 0 auto}.row .t{flex:1;font-size:clamp(20px,4vw,26px);font-weight:700;min-width:140px}
+.ordC{display:block;width:100%;text-align:left;background:#fff;border-radius:22px;padding:14px 18px;margin:10px 0;box-shadow:0 6px 0 var(--sh);font-size:clamp(20px,4vw,26px);font-weight:600;border:5px solid #fff}
+.ordC b{display:inline-block;width:42px;height:42px;line-height:42px;text-align:center;border-radius:50%;background:#2ecc71;color:#fff;margin-right:10px}
+.ordC.used{background:#e8fff0;border-color:#2ecc71}
+/* writing */
+.detail{background:#fff;border-radius:30px;padding:16px;box-shadow:0 9px 0 var(--sh);text-align:left;margin:12px 0}
+.detail h3{margin:0 0 8px;font-size:clamp(22px,4.6vw,30px);display:flex;align-items:center;gap:10px}
+.starters{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.starter{background:linear-gradient(#8ee8ff,#2a9df4);color:#fff;font-weight:700;font-size:clamp(19px,3.8vw,25px);border-radius:22px;padding:12px 18px;border:4px solid #fff;box-shadow:0 6px 0 #1f7fc2}
+.starter:active{transform:translateY(5px);box-shadow:0 1px 0 #1f7fc2}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:clamp(22px,4.6vw,30px);font-weight:600;background:#fffbe9;border-radius:22px;padding:12px;border:4px dashed #ffc94a}
+.line .st{color:#1f6fb8;font-weight:700}
+.line textarea{flex:1 1 100%;min-width:200px;resize:none;line-height:1.3;font:inherit;font-size:clamp(22px,4.6vw,30px);border:4px solid #2a9df4;border-radius:18px;padding:8px 12px;-webkit-user-select:text;user-select:text;color:var(--ink);background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#fff3c4;border:3px solid #ffd84a;border-radius:18px;padding:6px 12px;font-size:20px;font-weight:700}
+.msg{margin-top:10px;font-size:clamp(19px,3.8vw,25px);font-weight:700;min-height:1.3em}
+/* drawing */
+.pad{background:#fff;border-radius:28px;padding:10px;box-shadow:0 9px 0 var(--sh)}
+.pad canvas{width:100%;aspect-ratio:4/3;border:4px dashed #d8c9ff;border-radius:18px;touch-action:none;display:block;background:#fff}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px}
+.pc{width:46px;height:46px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #ccc}
+.pc.sel{box-shadow:0 0 0 5px #2c1f4a}
+.pb{min-width:52px;height:52px;border-radius:16px;background:#f3f0fa;font-size:26px;padding:0 8px;box-shadow:0 4px 0 var(--sh)}
+.pb.sel{background:#ffd84a}
+.port{text-align:left;background:#fff;border-radius:30px;padding:18px;box-shadow:0 9px 0 var(--sh)}
+.port h3{margin:14px 0 4px;color:#8e5cff;font-size:24px}.port p,.port li{font-size:21px;margin:4px 0}.port img{max-width:100%;max-height:260px;border:3px solid #eee;border-radius:12px}
+/* overlay */
+.ov{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(40,20,80,.5);padding:16px}
+.ov.on{display:flex;animation:fade .3s}
+.box{background:#fff;border-radius:44px;padding:26px 34px;text-align:center;box-shadow:0 12px 0 var(--sh);animation:popin .5s cubic-bezier(.3,1.6,.6,1);max-width:540px}
+@keyframes popin{from{transform:scale(.3)}}
+.box .bi{font-size:110px;animation:jump .9s infinite}.box h2{font-size:36px;margin:8px 0 18px}
+.fx{position:fixed;pointer-events:none;z-index:90;font-size:36px;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:85}
+#reset{position:fixed;right:10px;bottom:10px;z-index:46;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.5);font-size:20px}
+#printArea{display:none}
+
+html,body{background:linear-gradient(#fff4dc,#bdeefa 45%,#45b3d6)}
+.ttl{text-shadow:0 6px 0 #ff8a00,0 12px 0 #b4530a,0 18px 26px rgba(0,0,0,.25)}
+.dots i.on{background:#ff8a00}
+/* gallery map */
+#hall{border-radius:40px;background:linear-gradient(#8c2f39,#5a1a24);border:6px solid #fff;box-shadow:0 12px 0 #3d1018;padding:22px 14px 14px;max-width:min(680px,max(330px,82vh));margin:0 auto}
+.lots{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 14px}
+.lot{position:relative;aspect-ratio:1;border-radius:10px;background:linear-gradient(#fffbe9,#ffe9a8);border:9px solid #e0a526;outline:3px solid #8a5a00;box-shadow:0 8px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:clamp(13px,3.2vw,19px);line-height:1.1;padding:4px}
+.lot .i{font-size:clamp(34px,9vw,60px);line-height:1.15}
+.lot .num{position:absolute;top:-16px;left:-16px;width:40px;height:40px;border-radius:50%;background:#ff8a00;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;border:3px solid #fff}
+.lot.done .num{background:#2ecc71}
+.lot.lock{background:#ece6dc;color:#8a7f70;border-color:#b9a98a}.lot.lock .i{opacity:.55}
+.lot.cur{box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 0 7px rgba(255,255,255,.8),0 0 34px 12px #fff59d;animation:pulse 1.4s infinite;z-index:2}
+.lot .flag{position:absolute;top:-18px;right:-12px;font-size:32px}
+.lot .pal{position:absolute;bottom:-20px;right:-14px;font-size:clamp(32px,7vw,44px);animation:bob 1.6s ease-in-out infinite}
+.lot.final{grid-column:2/-1;aspect-ratio:auto;flex-direction:row;gap:12px;font-size:clamp(18px,4vw,26px)}
+.shelf{position:relative;margin-top:26px;background:linear-gradient(#f6e7c8,#e2c58f);border-radius:16px;padding:10px 6px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:4px;border:4px solid #fff}
+.deco{font-size:clamp(28px,7vw,44px);filter:grayscale(1);opacity:.35;transform:scale(.8);transition:transform .6s cubic-bezier(.5,-.6,.5,1.8),opacity .6s,filter .6s;background:none}
+.deco.on{filter:none;opacity:1;transform:scale(1)}
+.deco.next{opacity:.7;filter:grayscale(.3);animation:pulse 1.2s infinite}
+#mk{margin-top:26px;background:#fff;border-radius:28px;padding:14px 16px;box-shadow:0 8px 0 var(--sh);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+#mk .ic{font-size:54px}#mk .tx{font-size:clamp(20px,4.4vw,28px);font-weight:700;text-align:left;flex:1;min-width:180px}#mk .cost{font-size:.8em;color:#b07a00}
+/* number pickers */
+.nums{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:8px 0}
+.nb{background:#fff;border:4px solid #d6eef6;border-radius:14px;font-size:clamp(18px,4vw,26px);font-weight:700;padding:6px 0;box-shadow:0 4px 0 var(--sh)}
+.nb.sel{background:#ff8a00;border-color:#fff;color:#fff;box-shadow:0 4px 0 #b4530a}
+.nb.off{opacity:.25;pointer-events:none}
+.lab{font-size:clamp(20px,4vw,26px);font-weight:700;text-align:left;margin-top:10px}
+.story{background:#fffbe9;border:4px dashed #ffc94a;border-radius:24px;padding:12px 16px;font-size:clamp(22px,4.6vw,30px);font-weight:600;line-height:1.35;text-align:left;margin:10px 0}
+/* picture */
+.pic{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;font-size:clamp(28px,6vw,44px);line-height:1.1;background:#fff;border-radius:24px;padding:12px;margin:8px 0}
+.pic .op{font-size:1.1em;font-weight:700;color:#ff8a00;margin:0 8px}
+.pic .gone{position:relative;opacity:.45}.pic .gone::after{content:'❌';position:absolute;left:0;top:0;font-size:.9em}
+.pic .qbox{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border:4px dashed #ff8a00;border-radius:12px;font-weight:700;color:#ff8a00}
+.cmpRow{display:flex;align-items:center;gap:4px;width:100%;flex-wrap:wrap}.cmpRow b{width:70px;font-size:22px;text-align:left}
+.cmpRow .x{background:#fff3c4;border-radius:10px}
+/* keypad + display */
+.disp{min-height:84px;display:flex;align-items:center;justify-content:center;background:#fffbe9;border:5px dashed #ffc94a;border-radius:24px;font-size:clamp(40px,9vw,64px);font-weight:700;letter-spacing:4px;margin:8px 0}
+.disp .cur{display:inline-block;width:4px;height:.9em;background:#ff8a00;margin-left:6px;animation:pulse .9s infinite}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:620px;margin:8px auto}
+.key{background:#fff;border-radius:18px;font-size:clamp(26px,6vw,38px);font-weight:700;padding:8px 0;box-shadow:0 6px 0 var(--sh);border:4px solid #fff}
+.key.op{background:#ffe3c2;box-shadow:0 6px 0 #e3a25a}.key.q{background:#ffe2f0;box-shadow:0 6px 0 #e39abd}.key.del{background:#eee}
+.key:active{transform:translateY(5px);box-shadow:0 1px 0 var(--sh)}
+/* strip model */
+.strip{background:#fff;border-radius:24px;padding:14px;margin:8px 0}
+.srow{display:flex;gap:0;margin:4px 0}
+.sbox{position:relative;min-height:84px;border:5px solid #183a4a;background:#e3f6ff;font-size:clamp(30px,7vw,46px);font-weight:700;display:flex;align-items:center;justify-content:center;flex-direction:column;margin-right:-5px}
+.sbox small{position:absolute;bottom:2px;font-size:clamp(12px,2.6vw,16px);font-weight:600;opacity:.7;white-space:nowrap}
+.sbox.part{background:#fff3c4}.sbox.sel{background:#ffd84a;box-shadow:inset 0 0 0 5px #ff8a00}
+.sbox.empty{color:#bbb}
+.sbox.gap{border-style:dashed;background:#ffe2f0}
+.ans{display:inline-block;background:#2ecc71;color:#fff;border-radius:16px;padding:4px 16px;font-size:clamp(22px,4.6vw,30px);font-weight:700;margin:6px}
+/* frames */
+.frameArt{background:#fff;border:14px solid #e0a526;outline:4px solid #8a5a00;border-radius:6px;padding:12px;box-shadow:0 10px 0 rgba(0,0,0,.25);margin:14px auto;max-width:640px;text-align:left}
+.frameArt h3{margin:0 0 6px;font-size:clamp(22px,4.6vw,30px);text-align:center}
+.frameArt img{width:100%;border-radius:10px;border:3px solid #eee}
+.frameArt .fl{font-size:clamp(18px,3.8vw,24px);font-weight:600;margin:6px 0}
+.mini{display:flex;margin:4px 0}.mini span{border:3px solid #183a4a;padding:6px 8px;font-size:22px;font-weight:700;text-align:center;margin-right:-3px;background:#e3f6ff}.mini span.p{background:#fff3c4}
+@media print{
+ body{background:#fff;overflow:visible;height:auto}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block;font-family:Arial,sans-serif;color:#000;padding:6px 18px}
+ #printArea h1{font-size:24px;text-align:center;margin:0 0 4px}
+ #printArea .nm{text-align:center;font-size:18px;margin-bottom:10px}
+ #printArea h2{font-size:20px;margin:14px 0 4px;border-bottom:2px solid #000}
+ #printArea p{font-size:17px;line-height:1.45;margin:3px 0}
+ #printArea img{max-width:60%;max-height:260px;border:1px solid #999}
+ #printArea .mini span{border:2px solid #000;background:#fff}
+ #printArea .brk{page-break-before:always}
+}
+</style>
+</head>
+<body>
+<div id="hud" style="display:none"><button class="round" id="mapBtn" aria-label="Gallery map">🗺️</button><div class="coins" id="coins">🪙 <span id="cn">0</span></div><button class="round" id="muteBtn" aria-label="Sound">🔊</button></div>
+<button id="reset" aria-label="Grown-ups menu">⚙️</button>
+
+<section class="screen on" id="title"><div class="wrap">
+  <div class="ttl" style="font-size:clamp(44px,10vw,92px)">MATHSTERPIECE<br>GALLERY</div>
+  <div style="font-size:100px;margin:10px 0;animation:jump 1.2s infinite">🐼🎨</div>
+  <div class="panel txt">Make <b>4 math pictures</b> for the art gallery!<br>➕ Adding &nbsp; ➖ Subtracting &nbsp; 🔍 Comparing &nbsp; ❓ Missing number</div>
+  <div style="margin-top:18px"><button class="big green huge pulse" id="playBtn">▶ PLAY</button></div>
+  <div id="verTag" style="margin-top:14px;font-size:15px;font-weight:600;opacity:.6"></div>
+</div></section>
+
+<section class="screen" id="map"><div class="wrap">
+  <div class="ask"><span id="mapAsk">Tap the glowing frame!</span> <button class="ear" id="mapEar">👂</button></div>
+  <div id="hall"></div>
+  <div id="mk"></div>
+</div></section>
+
+<section class="screen" id="st"><div class="wrap">
+  <div class="ask"><span id="stAsk"></span> <button class="ear" id="stEar">👂</button></div>
+  <div class="dots" id="dots"></div>
+  <div id="sb"></div>
+</div></section>
+
+<div class="ov" id="ov"><div class="box"><div class="bi" id="ovIc">🏆</div><h2 id="ovTx"></h2><button class="big green" id="ovOk">GO! ➜</button></div></div>
+<canvas id="conf"></canvas>
+<div id="printArea"></div>
+
+<script>
+const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];const rnd=n=>Math.floor(Math.random()*n);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='mathGallery_noah_v1';
+const FRESH=()=>({coins:0,done:[0,0,0,0,0,0,0,0],pg:[0,0,0,0,0,0,0,0],mk:0,muted:false,draw:{},F:[{},{},{},{}],warm:{},refl:{},paper:{}});
+let S;try{S=Object.assign(FRESH(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=FRESH()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- sound + voice ---------- */
+let AC=null;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type='sine',vol=.2,t0=0,f2){const a=ac();if(!a||S.muted)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+function sfx(n){({pop:()=>tone(450,.14,'sine',.35,0,1200),coin:()=>{tone(988,.08,'square',.1);tone(1319,.25,'square',.1,.08)},yay:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.22,i*.1)),boing:()=>tone(200,.4,'sine',.3,0,500),build:()=>[392,523,659].forEach((f,i)=>tone(f,.18,'triangle',.2,i*.09)),click:()=>tone(700,.06,'square',.08)}[n]||(()=>{}))()}
+let VOICE=null;function pickVoice(){if(!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices();for(const p of['Samantha','Google US English','Microsoft Aria','Microsoft Jenny','Karen','Microsoft Zira']){const v=vs.find(v=>v.name.includes(p));if(v){VOICE=v;return}}VOICE=vs.find(v=>/^en/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+let sT=null;function say(t){if(!('speechSynthesis' in window)||!t||S.muted)return;clearTimeout(sT);speechSynthesis.cancel();sT=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t.replace(/−/g,' minus ').replace(/\?/g,'?'));if(VOICE)u.voice=VOICE;u.lang=VOICE?VOICE.lang:'en-US';u.rate=.82;u.pitch=1.1;speechSynthesis.speak(u)},60)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){ac();say(b.dataset.say)}});
+
+/* ---------- fx ---------- */
+function burst(x,y,ch=['✨','⭐','🪙'],n=12){for(let i=0;i<n;i++){const p=document.createElement('div');p.className='fx';p.textContent=ch[i%ch.length];const a=Math.random()*6.28,r=70+rnd(100);p.style.left=x+'px';p.style.top=y+'px';p.style.setProperty('--dx',Math.cos(a)*r+'px');p.style.setProperty('--dy',Math.sin(a)*r+'px');document.body.appendChild(p);setTimeout(()=>p.remove(),950)}}
+const cv=$('#conf'),cx=cv.getContext('2d');let parts=[],raf=null;
+function confetti(){cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<140;i++)parts.push({x:rnd(cv.width),y:-rnd(cv.height/2),vx:Math.random()*3-1.5,vy:2+Math.random()*4,r:0,vr:Math.random()*.3,s:8+rnd(8),c:['#ff8a00','#ffd84a','#2ecc71','#2a9df4','#e0457b'][i%5]});if(!raf)raf=requestAnimationFrame(loop)}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()});parts=parts.filter(p=>p.y<cv.height+20);raf=parts.length?requestAnimationFrame(loop):(cx.clearRect(0,0,cv.width,cv.height),null)}
+function hud(){$('#cn').textContent=S.coins;$('#muteBtn').textContent=S.muted?'🔇':'🔊'}
+function addCoins(n,x,y){S.coins+=n;save();hud();sfx('coin');const c=$('#coins');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');burst(x??innerWidth/2,y??innerHeight/2)}
+const coinAt=(el,n)=>{const r=el.getBoundingClientRect();addCoins(n,r.x+r.width/2,r.y)};
+let ovCb=null;function showOv(ic,tx,sp,cb){$('#ovIc').textContent=ic;$('#ovTx').textContent=tx;$('#ov').classList.add('on');sfx('yay');confetti();say(sp||tx);ovCb=cb}
+$('#ovOk').onclick=()=>{$('#ov').classList.remove('on');const c=ovCb;ovCb=null;c&&c()};
+
+/* ---------- math stuff ---------- */
+const OBJ={apple:['apple','apples','🍎'],cookie:['cookie','cookies','🍪'],fish:['fish','fish','🐟'],car:['car','cars','🚗'],dino:['dinosaur','dinosaurs','🦖'],balloon:['balloon','balloons','🎈'],duck:['duck','ducks','🦆'],ball:['ball','balls','⚽']};
+const NW=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+const KIND=[
+ {k:'add',n:'Adding',i:'➕',c:'#2ecc71'},
+ {k:'sub',n:'Subtracting',i:'➖',c:'#2a9df4'},
+ {k:'cmp',n:'Comparing',i:'🔍',c:'#8e5cff'},
+ {k:'mis',n:'Missing Number',i:'❓',c:'#e0457b'}];
+const ob=f=>OBJ[S.F[f].obj]||OBJ.apple;
+const nm=(n,o)=>n===1?o[0]:o[1];
+/* everything about one frame, worked out from its two numbers */
+function info(f){const F=S.F[f],t=KIND[f].k,o=ob(f),a=F.a,b=F.b,P=o[1];let r;
+ if(t==='add')r={ans:a+b,story:`I have ${a} ${nm(a,o)}. I get ${b} more. How many ${P} are there in all?`,
+  sent:[`${a}+${b}=${a+b}`,`${b}+${a}=${a+b}`,`${a+b}=${a}+${b}`],show:`${a} + ${b} = ${a+b}`,
+  top:a+b,parts:[a,b],tl:'in all',pl:['I have','I get'],unk:'top',
+  ex:'For 3 cats and 2 more cats: There are 5 cats in all.'};
+ if(t==='sub')r={ans:a-b,story:`I have ${a} ${nm(a,o)}. I give ${b} away. How many ${P} are left?`,
+  sent:[`${a}-${b}=${a-b}`],show:`${a} − ${b} = ${a-b}`,
+  top:a,parts:[b,a-b],tl:'at the start',pl:['give away','left'],unk:1,
+  ex:'For 6 cookies and 2 eaten: There are 4 cookies left.'};
+ if(t==='cmp')r={ans:a-b,story:`I have ${a} ${nm(a,o)}. Mom has ${b} ${nm(b,o)}. How many more ${P} do I have than Mom?`,
+  sent:[`${a}-${b}=${a-b}`,`${b}+${a-b}=${a}`],show:`${a} − ${b} = ${a-b}`,
+  top:a,parts:[b,a-b],tl:'Me',pl:['Mom','how many more'],unk:1,cmp:true,
+  ex:'For 7 cars and 4 cars: I have 3 more cars than Mom. Mom has 3 fewer cars.'};
+ if(t==='mis'){const m=b-a,start=F.pos==='start';
+  r={ans:m,story:start?`I had some ${P}. Then I got ${a} more. Now I have ${b} ${P}. How many ${P} did I have at the start?`
+   :`I had ${a} ${nm(a,o)}. Then I got some more. Now I have ${b} ${P}. How many more ${P} did I get?`,
+  sent:start?[`?+${a}=${b}`]:[`${a}+?=${b}`],show:start?`? + ${a} = ${b}`:`${a} + ? = ${b}`,
+  top:b,parts:start?[m,a]:[a,m],tl:'now',pl:start?['at the start','got more']:['I had','got more'],unk:start?0:1,
+  ex:start?'For ? + 2 = 5: I had 3 cats at the start.':'For 3 + ? = 5: I got 2 more cats.'}}
+ return Object.assign(r,{t,o,a,b})}
+function ready(f){const F=S.F[f];return F.obj&&F.a&&F.b&&(KIND[f].k!=='mis'||F.pos)}
+const frameDone=f=>S.F[f].picOk&&S.F[f].sentOk&&S.F[f].stripOk&&S.F[f].wordsOk;
+
+/* ---------- screens + stages ---------- */
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function clearT(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]}
+function show(id){clearT();$$('.screen').forEach(s=>s.classList.remove('on'));$('#'+id).classList.add('on');$('#'+id).scrollTop=0;$('#hud').style.display=id==='title'?'none':'flex';if(id==='map')mapInit()}
+$('#mapBtn').onclick=()=>{sfx('pop');show('map')};$('#muteBtn').onclick=()=>{S.muted=!S.muted;save();hud();if(S.muted&&'speechSynthesis' in window)speechSynthesis.cancel()};
+$('#playBtn').onclick=()=>{ac();sfx('yay');say("Hi! I'm Pandy the Painter! Welcome to the Mathsterpiece Gallery. We need 4 math pictures for our art show. Let's make some math art!");show('map')};
+
+const LOTS=[
+ {n:'Warm Up',i:'🖌️',b:'🖌️'},
+ {n:'Adding',i:'➕',b:'🖼️'},
+ {n:'Subtracting',i:'➖',b:'🖼️'},
+ {n:'Comparing',i:'🔍',b:'🖼️'},
+ {n:'Missing Number',i:'❓',b:'🖼️'},
+ {n:'Think Back',i:'💭',b:'💡'},
+ {n:'Paper Time',i:'✏️',b:'📄'},
+ {n:'Gallery Show',i:'🏆',b:'🏆'}];
+const open=i=>i===0||S.done[i-1]||S.done[i];
+function finish(i,msg){const first=!S.done[i];S.done[i]=1;S.pg[i]=0;save();if(first)addCoins(20);sfx('build');showOv(LOTS[i].b,msg,msg,()=>show('map'))}
+
+/* gallery makeover (spend coins) */
+const MK=[
+ {ic:'🪴',n:'Big plant',cost:10,line:'A big plant for the gallery!'},
+ {ic:'🗿',n:'Statue',cost:15,line:'A statue! It stands so still.'},
+ {ic:'🏺',n:'Fancy vase',cost:15,line:'A fancy vase. Be careful!'},
+ {ic:'💡',n:'Spotlights',cost:20,line:'Spotlights! Now everyone can see the math art.'},
+ {ic:'🎀',n:'Ribbon to cut',cost:20,line:'A big ribbon for the opening day!'},
+ {ic:'🪑',n:'Bench',cost:20,line:'A bench, so visitors can sit and look.'},
+ {ic:'🧁',n:'Party snacks',cost:25,line:'Yummy snacks for the art show!'},
+ {ic:'🎆',n:'Fireworks',cost:30,line:'Fireworks! The Mathsterpiece Gallery is open!'}];
+function mapInit(){hud();const cur=S.done.indexOf(0);
+ $('#hall').innerHTML=`<div class="lots">${LOTS.map((l,i)=>`<button class="lot ${open(i)?'':'lock'} ${S.done[i]?'done':''} ${i===cur?'cur':''} ${i===7?'final':''}" data-i="${i}"><span class="num">${i+1}</span><span class="i">${S.done[i]?(i>=1&&i<=4?ob(i-1)[2]:l.b):open(i)?l.i:'🔒'}</span><span>${l.n}</span>${S.done[i]?'<span class="flag">⭐</span>':''}${i===cur?'<span class="pal">🐼</span>':''}</button>`).join('')}</div>
+  <div class="shelf">${MK.map((m,i)=>`<button class="deco ${i<S.mk?'on':''} ${i===S.mk?'next':''}" data-d="${i}">${m.ic}</button>`).join('')}</div>`;
+ $$('.lot').forEach(b=>b.onclick=()=>{ac();const i=+b.dataset.i;if(!open(i)){sfx('boing');b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),900);say(`That frame is locked. Finish number ${cur+1} first, ${LOTS[cur].n}!`);return}
+  sfx('pop');burst(b.getBoundingClientRect().x+b.offsetWidth/2,b.getBoundingClientRect().y+b.offsetHeight/2,['🎨','✨','⭐'],8);setTimeout(()=>goStage(i),400)});
+ $$('.deco').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;if(i<S.mk){ac();sfx('build');say(MK[i].line);b.classList.remove('buzz');void b.offsetWidth;b.classList.add('buzz')}});
+ const k=mkDraw();let line;
+ if(k&&k.can)line=`You have ${S.coins} coins! Tap BUY IT to get the ${k.m.n.toLowerCase()} for the gallery!`;
+ else if(cur<0)line='You did every frame! Tap number 8, the Gallery Show, any time to see and print your work.';
+ else if(cur===0&&S.coins===0)line='Tap number 1, the glowing frame, to start. Earn coins to fix up the gallery!';
+ else line=`Tap number ${cur+1}, ${LOTS[cur].n}!`;
+ $('#mapAsk').textContent=cur<0?'All done! 🎉':`Tap number ${cur+1}!`;$('#mapEar').onclick=()=>say(line);later(()=>say(line),300)}
+function mkDraw(){const m=MK[S.mk],box=$('#mk');
+ if(!m){box.innerHTML='<span class="ic">🏆</span><span class="tx">The gallery is all fixed up! Tap the things on the shelf.</span>';return null}
+ const can=S.coins>=m.cost;
+ box.innerHTML=`<span class="ic">${m.ic}</span><span class="tx">${m.n}<br><span class="cost">Costs 🪙 ${m.cost}</span></span><button class="ear" data-say="${m.n}. It costs ${m.cost} coins.">👂</button>${can?'<button class="big gold pulse" id="mkGo" style="margin:0">BUY IT!</button>':''}`;
+ if(can)$('#mkGo').onclick=()=>{ac();S.coins-=m.cost;S.mk++;save();hud();sfx('coin');const i=S.mk-1;mapInit();const d=$(`[data-d="${i}"]`);if(d){const r=d.getBoundingClientRect();burst(r.x+r.width/2,r.y+r.height/2,['🎨','✨','⭐'],14)}later(()=>say(m.line),500)};
+ return {m,can}}
+
+/* stage engine: each stage is a list of pages */
+let SI=0;
+function goStage(i){SI=i;show('st');renderPage()}
+function pages(){return PAGES[SI]}
+function renderPage(){clearT();const P=pages();let p=S.pg[SI]||0;if(p>=P.length)p=0;S.pg[SI]=p;
+ $('#dots').innerHTML=P.map((_,k)=>`<i class="${k<p?'done':k===p?'on':''}"></i>`).join('');
+ $('#sb').innerHTML='';$('#st').scrollTop=0;P[p]()}
+function next(){S.pg[SI]=(S.pg[SI]||0)+1;save();if(S.pg[SI]>=pages().length){finish(SI,FIN[SI]);return}renderPage()}
+function back(){if((S.pg[SI]||0)>0){S.pg[SI]--;save();renderPage()}else show('map')}
+function head(t,sp){$('#stAsk').textContent=t;$('#stEar').onclick=()=>say(sp||t)}
+function nav(ok,label='NEXT ➜'){return `<div class="navrow"><button class="big gray" id="bk">◀ BACK</button><button class="big green ${ok?'pulse':''}" id="nx" ${ok?'':'disabled'}>${label}</button></div>`}
+function wireNav(){$('#bk').onclick=()=>{ac();sfx('pop');back()};$('#nx').onclick=()=>{ac();sfx('pop');next()}}
+const enableNext=()=>{const n=$('#nx');if(n){n.disabled=false;n.classList.add('pulse')}};
+const msg=(t,ok)=>{const m=$('#msg');if(m){m.className='msg '+(ok?'ok':'bad');m.textContent=t}say(t)};
+const FIN=['You know strip models! Time to make art!','Your adding picture is in a frame!','Your subtracting picture is in a frame!','Your comparing picture is in a frame!','Your missing number picture is in a frame!','Great thinking, artist!','Your paper work is done!','The Mathsterpiece Gallery is open!'];
+
+/* ---------- strip model ---------- */
+function stripHTML(top,parts,tl,pl,vals,sel){const w=parts.map(p=>Math.max(p,1)),T=w[0]+w[1];
+ const box=(i,cls,lab,flex)=>{const v=vals[i];return `<button class="sbox ${cls} ${v===''||v==null?'empty':''} ${sel===i?'sel':''}" data-b="${i}" style="flex:${flex}">${v===''||v==null?'▢':esc(v)}<small>${lab}</small></button>`};
+ return `<div class="strip"><div class="srow">${box(0,'',tl,1)}</div><div class="srow">${box(1,'part',pl[0],w[0]/T)}${box(2,'part',pl[1],w[1]/T)}</div></div>`}
+function keysHTML(ops){const k=['1','2','3','4','5','6','7','8','9','0'];return `<div class="keys">${k.map(x=>`<button class="key" data-k="${x}">${x}</button>`).join('')}${ops.map(x=>`<button class="key ${x==='?'?'q':'op'}" data-k="${x}">${x}</button>`).join('')}<button class="key del" data-k="del">⌫</button></div>`}
+
+/* ---------- drawing pad ---------- */
+const PCOL=['#222','#e0457b','#ff8a00','#ffd84a','#2ecc71','#2a9df4','#8e5cff','#8a5a00'];
+function drawPad(el,key,stamps,onDraw){el.innerHTML=`<div class="pad"><div class="ptools">${PCOL.map((c,i)=>`<button class="pc ${i===0?'sel':''}" data-c="${c}" style="background:${c}"></button>`).join('')}<button class="pb" data-s="5">•</button><button class="pb sel" data-s="12">●</button><button class="pb" data-s="24">⬤</button><button class="pb" data-t="undo">↩️</button><button class="pb" data-t="clear">🗑️</button></div>
+ <div class="ptools">${stamps.map(s=>`<button class="pb" data-st="${s}">${s}</button>`).join('')}</div><canvas width="800" height="600"></canvas><div class="hint" style="text-align:center">Draw with your finger. Tap a picture button, then tap the paper to stamp it.</div></div>`;
+ const c=el.querySelector('canvas'),g=c.getContext('2d');let col='#222',sz=12,stamp=null,drawing=false,last=null,hist=[];
+ const blank=()=>{g.fillStyle='#fff';g.fillRect(0,0,800,600)};blank();
+ if(S.draw[key]){const im=new Image();im.onload=()=>g.drawImage(im,0,0,800,600);im.src=S.draw[key]}
+ const store=()=>{S.draw[key]=c.toDataURL('image/jpeg',.6);save();onDraw&&onDraw()};
+ const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*600/r.height]};
+ const snap=()=>{hist.push(g.getImageData(0,0,800,600));if(hist.length>12)hist.shift()};
+ el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c;stamp=null;el.querySelectorAll('.pc,.pb').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});
+ el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sz=+b.dataset.s;stamp=null;el.querySelectorAll('[data-s],[data-st]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});
+ el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stamp=b.dataset.st;el.querySelectorAll('[data-s],[data-st]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sfx('pop')});
+ el.querySelector('[data-t="undo"]').onclick=()=>{if(hist.length){g.putImageData(hist.pop(),0,0);store()}};
+ el.querySelector('[data-t="clear"]').onclick=()=>{snap();blank();delete S.draw[key];save();onDraw&&onDraw()};
+ c.addEventListener('pointerdown',e=>{e.preventDefault();ac();snap();const [x,y]=pos(e);if(stamp){g.font='90px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(stamp,x,y);sfx('pop');store();return}
+  drawing=true;last=[x,y];g.fillStyle=col;g.beginPath();g.arc(x,y,sz/2,0,6.29);g.fill();c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);g.strokeStyle=col;g.lineWidth=sz;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(...last);g.lineTo(x,y);g.stroke();last=[x,y]});
+ const end=()=>{if(drawing){drawing=false;store()}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('pointerleave',end)}
+
+/* ================= 1. WARM UP ================= */
+const P0=[
+ ()=>{head('Welcome, artist! 🎨',"Our gallery has 4 empty frames. You will make a math picture for each one. Adding, subtracting, comparing, and a missing number. For every picture you make a picture, a number sentence, a strip model, and an answer in words.");
+  $('#sb').innerHTML=`<div class="panel"><div style="font-size:90px">🐼🖼️</div><div class="txt">The gallery has <b>4 empty frames</b>!<br>You will make a math picture for each one:</div>
+   <div class="choice">${KIND.map(k=>`<div class="opt" style="pointer-events:none"><span class="e">${k.i}</span>${k.n}</div>`).join('')}</div>
+   <div class="txt" style="text-align:left">For <b>every</b> picture you make:<br>🖍️ a picture<br>🔢 a number sentence<br>📏 a strip model<br>💬 the answer in words</div>
+   <div class="hint">Use numbers from 1 to 20.</div></div>${nav(true,"LET'S GO! ➜")}`;wireNav();say("Our gallery has 4 empty frames. You will make a math picture for each one. For every picture, you make a picture, a number sentence, a strip model, and the answer in words. Use numbers from 1 to 20.")},
+ ()=>{head('What is a strip model? 📏','A strip model is a long box. The top shows the whole. The bottom shows the parts. Tap the parts to see them join together.');
+  const W=S.warm;const draw=()=>{const done=W.s1&&W.s2;
+   $('#sb').innerHTML=`<div class="panel"><div class="txt">🍎🍎🍎 and 🍎🍎 more. How many in all?</div>
+    <div class="strip"><div class="srow"><div class="sbox" style="flex:1">${done?'5':'?'}<small>in all (the whole)</small></div></div><div class="srow">
+    <button class="sbox part ${W.s1?'':'empty'}" id="s1" style="flex:3">${W.s1?'3':'tap'}<small>part</small></button><button class="sbox part ${W.s2?'':'empty'}" id="s2" style="flex:2">${W.s2?'2':'tap'}<small>part</small></button></div></div>
+    <div class="txt">${done?'✅ 3 and 2 make <b>5</b>! Top = the <b>whole</b>. Bottom = the <b>parts</b>.':'Tap each part box!'}</div></div>${nav(done)}`;wireNav();
+   $('#s1').onclick=e=>{ac();if(!W.s1){W.s1=1;save();sfx('pop');say('3 apples');draw()}};$('#s2').onclick=e=>{ac();if(!W.s2){W.s2=1;save();sfx('pop');say('2 apples');draw();if(W.s1){say('3 and 2 make 5! The top is the whole. The bottom is the parts.');coinAt($('#nx'),5)}}}};draw()},
+ ()=>{head('Whole or part? 🤔','When you know both parts, you are finding the whole. When you know the whole and one part, you are finding a part.');
+  const Q=[{q:'I have 4 🐟. I get 3 more. Is the ? the whole or a part?',s:'4 and 3 more. Is the question mark the whole or a part?',a:'whole',t:[4,3,'?']},{q:'I have 9 🎈. 4 fly away. Is the ? the whole or a part?',s:'9 balloons, 4 fly away. Is the question mark the whole or a part?',a:'part',t:[9,4,'?']}];
+  const W=S.warm;W.q=W.q||0;const draw=()=>{const i=Math.min(W.q,1),q=Q[i],done=W.q>=2;
+   $('#sb').innerHTML=done?`<div class="panel txt">✅ You got it! <b>Adding</b> often finds the <b>whole</b>. <b>Subtracting</b> often finds a <b>part</b>.</div>${nav(true)}`
+   :`<div class="panel"><div class="txt">${q.q}</div><div class="strip"><div class="srow"><div class="sbox" style="flex:1">${i===0?'?':q.t[0]}<small>whole</small></div></div><div class="srow"><div class="sbox part" style="flex:1">${i===0?q.t[0]:q.t[1]}<small>part</small></div><div class="sbox part" style="flex:1">${i===0?q.t[1]:'?'}<small>part</small></div></div></div>
+    <div class="choice"><button class="opt" data-o="whole"><span class="e">⬛</span>WHOLE</button><button class="opt" data-o="part"><span class="e">◧</span>PART</button></div><div class="msg" id="msg"></div></div>${nav(false)}`;wireNav();
+   if(!done){say(q.s);$$('[data-o]').forEach(b=>b.onclick=()=>{ac();if(b.dataset.o===q.a){sfx('yay');coinAt(b,5);W.q++;save();later(draw,700);msg('Yes! It is the '+q.a+'.',true)}else{sfx('boing');msg('Look at the strip. Where is the question mark?')}})}};draw()},
+ ()=>{head('Paper and pencil! ✏️','Your real art must be handwritten on paper. Here you plan it. At Paper Time, you copy it onto paper by hand.');
+  $('#sb').innerHTML=`<div class="panel"><div style="font-size:90px">📄✏️🖍️</div><div class="txt"><b>Big rule:</b> your real math art must be <b>handwritten</b> on paper!<br><br>In this game you <b>plan</b> each picture.<br>At <b>Paper Time</b> you draw and write it all by hand. 🙌</div></div>${nav(true,"GOT IT! ➜")}`;wireNav();
+  say('Big rule! Your real math art must be handwritten on paper. In this game you plan each picture. At Paper Time, you draw and write it all by hand.')}];
+
+/* ================= FRAMES 1-4 ================= */
+function storyPage(f){return ()=>{const t=KIND[f].k,F=S.F[f];
+ const labels={add:['How many do you have?','How many more do you get?'],sub:['How many do you have?','How many do you give away?'],cmp:['How many do YOU have?','How many does MOM have?'],mis:F.pos==='mid'?['How many do you have first?','How many do you have at the end?']:['How many more do you get?','How many do you have at the end?']}[t];
+ head(`Make an ${KIND[f].n.toLowerCase()} story! ${KIND[f].i}`,`Make your own ${KIND[f].n.toLowerCase()} story. Pick a thing, then pick your numbers.`);
+ const okNums=()=>{const a=F.a,b=F.b;if(!a||!b)return '';
+  if(t==='add'&&a+b>20)return `${a} + ${b} is more than 20. Pick smaller numbers.`;
+  if(t==='sub'&&b>=a)return `You can't give away ${b} if you only have ${a}. Make the second number smaller.`;
+  if(t==='cmp'&&b>=a)return 'You need MORE than Mom. Make your number bigger than Mom\'s.';
+  if(t==='mis'&&a>=b)return 'The end number must be bigger. Pick a bigger end number.';
+  return ''};
+ const draw=()=>{const bad=okNums(),ok=ready(f)&&!bad;
+  $('#sb').innerHTML=`<div class="panel">
+   ${t==='mis'?`<div class="lab">1. Where is the missing number?</div><div class="choice"><button class="opt ${F.pos==='start'?'sel':''}" data-p="start"><span class="e">❓➕🍎</span>At the START</button><button class="opt ${F.pos==='mid'?'sel':''}" data-p="mid"><span class="e">🍎➕❓</span>In the MIDDLE</button></div>`:''}
+   <div class="lab">${t==='mis'?2:1}. Pick your thing:</div><div class="choice">${Object.entries(OBJ).map(([k,o])=>`<button class="opt ${F.obj===k?'sel':''}" data-o="${k}" style="min-width:96px;padding:6px 8px"><span class="e">${o[2]}</span>${o[1]}</button>`).join('')}</div>
+   <div class="lab">${t==='mis'?3:2}. ${labels[0]}</div><div class="nums">${[...Array(20)].map((_,i)=>`<button class="nb ${F.a===i+1?'sel':''}" data-a="${i+1}">${i+1}</button>`).join('')}</div>
+   <div class="lab">${t==='mis'?4:3}. ${labels[1]}</div><div class="nums">${[...Array(20)].map((_,i)=>`<button class="nb ${F.b===i+1?'sel':''}" data-b="${i+1}">${i+1}</button>`).join('')}</div>
+   ${bad?`<div class="msg bad">${bad}</div>`:''}
+   ${ok?`<div class="story">📖 ${esc(info(f).story)} <button class="ear" id="stEar2">👂</button></div>`:''}</div>${nav(ok)}`;wireNav();
+  const changed=()=>{F.picOk=F.sentOk=F.stripOk=F.wordsOk=false;F.sent='';F.strip=null;F.words='';delete S.draw['f'+f];save()};
+  $$('[data-p]').forEach(b=>b.onclick=()=>{ac();sfx('pop');if(F.pos!==b.dataset.p){F.pos=b.dataset.p;changed()}draw()});
+  $$('[data-o]').forEach(b=>b.onclick=()=>{ac();sfx('pop');if(F.obj!==b.dataset.o){F.obj=b.dataset.o;F.picOk=false;delete S.draw['f'+f];F.wordsOk=false;save()}say(OBJ[F.obj][1]);draw()});
+  $$('[data-a]').forEach(b=>b.onclick=()=>{ac();sfx('click');if(F.a!==+b.dataset.a){F.a=+b.dataset.a;changed()}say(String(F.a));draw()});
+  $$('[data-b]').forEach(b=>b.onclick=()=>{ac();sfx('click');if(F.b!==+b.dataset.b){F.b=+b.dataset.b;changed()}const bad=okNums();if(bad)say(bad);else if(ready(f))say(info(f).story);draw()});
+  if($('#stEar2'))$('#stEar2').onclick=()=>say(info(f).story)};
+ draw();if(!ready(f))say(`Make your own ${KIND[f].n.toLowerCase()} story. ${t==='mis'?'First pick where the missing number goes. ':''}Pick a thing, then pick your numbers.`)}}
+
+function emojiPic(f){const I=info(f),e=I.o[2],rep=n=>Array(n).fill(`<span>${e}</span>`).join('');
+ if(I.t==='add')return `<div class="pic">${rep(I.a)}<span class="op">+</span>${rep(I.b)}</div>`;
+ if(I.t==='sub')return `<div class="pic">${rep(I.a-I.b)}${Array(I.b).fill(`<span class="gone">${e}</span>`).join('')}</div>`;
+ if(I.t==='cmp')return `<div class="pic"><div class="cmpRow"><b>Me</b>${rep(I.b)}${Array(I.a-I.b).fill(`<span class="x">${e}</span>`).join('')}</div><div class="cmpRow"><b>Mom</b>${rep(I.b)}</div></div>`;
+ const q='<span class="qbox">?</span>';return `<div class="pic">${S.F[f].pos==='start'?q+'<span class="op">+</span>'+rep(I.a):rep(I.a)+'<span class="op">+</span>'+q}<span class="op">=</span>${rep(I.b)}</div>`}
+
+function picPage(f){return ()=>{const I=info(f),F=S.F[f];
+ const tip={add:'Draw both groups. Put a plus sign between them.',sub:'Draw them all. Cross out the ones you give away.',cmp:'Draw your row on top and Mom\'s row under it. Line them up so you can see the extra ones.',mis:'Draw the ones you know, and a box with a question mark for the missing ones.'}[I.t];
+ head('Draw your picture! 🖍️',`${I.story} Here is an idea. Now draw your own! ${tip}`);
+ $('#sb').innerHTML=`<div class="story">📖 ${esc(I.story)}</div><div class="panel"><div class="tag">Idea</div>${emojiPic(f)}<div class="txt">💡 ${tip}</div></div><div id="padBox"></div><div class="msg ok" id="msg"></div>${nav(!!F.picOk)}`;wireNav();
+ drawPad($('#padBox'),'f'+f,[I.o[2],'❌','➕','❓','🧒','👩'],()=>{const had=F.picOk;F.picOk=!!S.draw['f'+f];save();if(F.picOk&&!had){coinAt($('#padBox'),5);enableNext();$('#msg').textContent='Nice art! Tap NEXT when your picture matches your story.'}if(!F.picOk){const n=$('#nx');n.disabled=true;n.classList.remove('pulse')}});
+ say(`${I.story} Draw your picture. ${tip}`)}}
+
+function sentPage(f){return ()=>{const I=info(f),F=S.F[f],ops=I.t==='mis'?['+','−','=','?']:['+','−','='];
+ const tip={add:'Adding uses a plus sign.',sub:'Taking away uses a minus sign.',cmp:'To find how many more, take the smaller number away from the bigger number.',mis:'Put a question mark where the missing number goes.'}[I.t];
+ head('Write the number sentence! 🔢',`Write a number sentence that matches your picture. ${tip}`);
+ let cur=F.sentOk?F.sent:(F.sent||'');
+ const draw=()=>{$('#sb').innerHTML=`<div class="story">📖 ${esc(I.story)}</div>${emojiPic(f)}
+  ${F.sentOk?`<div class="disp">${esc(F.sent.replace(/-/g,' − ').replace(/\+/g,' + ').replace(/=/g,' = '))}</div><div class="msg ok">✅ That number sentence matches your picture!</div>${I.t==='mis'?`<div class="ans">? = ${I.ans}</div>`:''}<div><button class="big blue" id="redo">↩ CHANGE IT</button></div>`
+  :`<div class="disp">${esc(cur.replace(/-/g,' − ').replace(/\+/g,' + ').replace(/=/g,' = '))}<span class="cur"></span></div>${keysHTML(ops)}
+   <div class="hint">${tip}</div><div class="msg" id="msg"></div><button class="big green" id="chk">✔ CHECK IT</button>`}
+  ${nav(!!F.sentOk)}`;wireNav();
+  if(F.sentOk){$('#redo').onclick=()=>{ac();F.sentOk=false;save();draw()};return}
+  $$('[data-k]').forEach(b=>b.onclick=()=>{ac();sfx('click');const k=b.dataset.k;if(k==='del')cur=cur.slice(0,-1);else if(cur.length<10)cur+=k==='−'?'-':k;F.sent=cur;save();draw()});
+  $('#chk').onclick=()=>{ac();const s=cur;
+   if(I.sent.includes(s)){F.sentOk=true;F.sent=s;save();sfx('yay');coinAt($('#chk'),5);draw();say(`Yes! ${I.show.replace('?','question mark')}. That matches your picture!`+(I.t==='mis'?` The missing number is ${I.ans}.`:''));return}
+   sfx('boing');
+   if(!s.includes('='))return msg('Don\'t forget the equal sign!');
+   if(I.t==='mis'&&!s.includes('?'))return msg('Use a question mark for the missing number.');
+   if((I.t==='add'||I.t==='mis')&&s.includes('-'))return msg('In this story you get more. Use plus!');
+   if(I.t==='sub'&&s.includes('+'))return msg('In this story you give some away. Use minus!');
+   if(I.t==='cmp'&&!s.includes('-')&&!s.includes('+'))return msg('Use minus. Take the smaller number away from the bigger number.');
+   const ns=(s.match(/\d+/g)||[]).map(Number);
+   if(I.t!=='mis'&&(!ns.includes(I.a)||!ns.includes(I.b)))return msg(`Use the numbers from your story, ${I.a} and ${I.b}.`);
+   if(I.t==='mis')return msg(`Look at the picture. Where does the question mark go? Use ${I.a} and ${I.b} too.`);
+   msg(I.t==='add'?`Check your answer. Count all the ${I.o[1]} in your picture.`:I.t==='sub'?`Check your answer. Count the ${I.o[1]} that are not crossed out.`:`Check your answer. Count the extra ${I.o[1]} in your row.`)}};
+ draw();if(!F.sentOk)say(`Write a number sentence that matches your picture. ${tip}`)}}
+
+function stripPage(f){return ()=>{const I=info(f),F=S.F[f];
+ head('Make the strip model! 📏',`Fill in the strip model. The top is the ${I.cmp?'bigger number':'whole'}. The bottom shows the parts. Use a question mark or the answer for the part you were finding.`);
+ const vals=F.strip||['','',''];let sel=vals.findIndex(v=>v==='');if(sel<0)sel=0;
+ const draw=()=>{$('#sb').innerHTML=`<div class="story">📖 ${esc(I.story)}</div><div class="disp" style="font-size:clamp(28px,6vw,44px);min-height:60px">${esc(I.show)}</div>
+  ${stripHTML(I.top,I.parts,I.tl,I.pl,vals,F.stripOk?-1:sel)}
+  ${F.stripOk?`<div class="msg ok">✅ Your strip model matches your number sentence!</div><div class="ans">The answer is ${I.ans}</div><div><button class="big blue" id="redo">↩ CHANGE IT</button></div>`
+   :`<div class="hint">Tap a box, then tap a number.</div>${keysHTML(['?'])}<div class="msg" id="msg"></div><button class="big green" id="chk">✔ CHECK IT</button>`}${nav(!!F.stripOk)}`;wireNav();
+  if(F.stripOk){$('#redo').onclick=()=>{ac();F.stripOk=false;save();draw()};return}
+  $$('[data-b]').forEach(b=>b.onclick=()=>{ac();sfx('click');sel=+b.dataset.b;draw()});
+  $$('[data-k]').forEach(b=>b.onclick=()=>{ac();sfx('click');const k=b.dataset.k;let v=vals[sel]||'';if(k==='del')v=v.slice(0,-1);else if(k==='?')v='?';else if(v==='?'||v.length>=2)v=k;else v=v+k;vals[sel]=v;F.strip=vals;save();
+   if(k!=='del'&&(k==='?'||v.length===2||(+v>2&&k!=='1'))){const nx=vals.findIndex((x,i)=>i>sel&&x==='');if(nx>=0)sel=nx}draw()});
+  $('#chk').onclick=()=>{ac();if(vals.some(v=>v===''))return msg('Fill in all 3 boxes.');
+   if(vals.filter(v=>v==='?').length>1)return msg('Only one box can have a question mark.');
+   const ex=[I.top,...I.parts],unk=I.unk==='top'?0:I.unk+1,num=vals.map(v=>v==='?'?null:+v);
+   const qi=vals.indexOf('?');if(qi>=0&&qi!==unk&&!(qi>0&&unk>0&&ex[1]===ex[2]))return msg('The question mark goes in the box you are finding. Is that the whole or a part?');
+   const filled=num.map((v,i)=>v==null?ex[unk]:v);
+   const topOk=filled[0]===ex[0],partsOk=(filled[1]===ex[1]&&filled[2]===ex[2])||(filled[1]===ex[2]&&filled[2]===ex[1]);
+   if(topOk&&partsOk){F.stripOk=true;save();sfx('yay');coinAt($('#chk'),5);draw();say(`Great strip model! The answer is ${I.ans}.`);return}
+   sfx('boing');
+   if(!topOk&&(filled[1]===ex[0]||filled[2]===ex[0]))return msg(I.cmp?'The bigger number goes on top.':'The whole, the biggest number, goes on top!');
+   if(!topOk)return msg(I.cmp?`Put your number, ${I.a}, on the top strip.`:`The top is the whole. Check the top box.`);
+   msg('Check the bottom boxes. The two parts together must make the top.')}};
+ draw();if(!F.stripOk)say(`Fill in the strip model. The top is the ${I.cmp?'bigger number':'whole'}. The bottom shows the parts.`)}}
+
+const MATHW=['in all','total','altogether','more','fewer','less','left','than','sum','difference','missing','at the start'];
+function wordsIssue(f,tx){const I=info(f),t=tx.trim(),low=' '+t.toLowerCase().replace(/[.!?,]/g,' ')+' ',w=t.split(/\s+/).filter(Boolean);
+ if(w.length<4)return 'Write a whole sentence, at least 4 words.';
+ if(!new RegExp(`(^|\\D)${I.ans}(\\D|$)`).test(t)&&!low.includes(' '+NW[I.ans]+' '))return `Check your answer. Did you write the answer, ${I.ans}?`;
+ const wrongNum=(t.match(/\d+/g)||[]).map(Number).filter(n=>n!==I.ans&&n!==I.a&&n!==I.b);if(wrongNum.length)return `Hmm, where did ${wrongNum[0]} come from? Check your numbers.`;
+ if(!MATHW.some(m=>low.includes(' '+m+' ')))return 'Add a math word, like in all, total, more, fewer, or left.';
+ if(I.t==='cmp'&&!/ (more|fewer|less) /.test(low))return 'For comparing, use the words more or fewer.';
+ if(I.t==='sub'&&/ in all | altogether | total /.test(low)&&!/ left /.test(low))return 'In this story you give some away. Try the word left.';
+ if(!low.includes(' '+I.o[0].slice(0,4))&&!low.includes(' '+I.o[1].slice(0,4)))return `Say what you counted. Use the word ${I.o[1]}.`;
+ if(!/^[A-Z]/.test(t))return 'Start your sentence with a capital letter.';
+ if(!/[.!]$/.test(t))return 'End your sentence with a period.';
+ return ''}
+function wordsPage(f){return ()=>{const I=info(f),F=S.F[f];
+ const st={add:['There are','I have'],sub:['There are','I have'],cmp:['I have','Mom has'],mis:S.F[f].pos==='start'?['I had','There were']:['I got','I needed']}[I.t];
+ const chips={add:['in all','total',I.o[1]],sub:['left',I.o[1]],cmp:['more','fewer','than Mom','than me',I.o[1]],mis:S.F[f].pos==='start'?['at the start',I.o[1]]:['more',I.o[1]]}[I.t];
+ head('Answer in words! 💬',`Write the answer in a sentence. Use a math word like ${chips[0]}.`);
+ const draw=()=>{$('#sb').innerHTML=`<div class="story">📖 ${esc(I.story)}</div><div class="disp" style="font-size:clamp(28px,6vw,44px);min-height:60px">${esc(I.show)} &nbsp;→ <span style="color:#2ecc71">${I.ans}</span></div>
+  ${F.wordsOk?`<div class="detail"><div class="okText">✅ ${esc(F.words)}</div><button class="big purple" id="hear">🔊 HEAR IT</button><button class="big blue" id="redo">✏️ CHANGE IT</button></div>`
+  :`<div class="detail"><h3>💬 My answer in words <button class="ear" data-say="Tap a starter, then finish the sentence. Use a math word.">👂</button></h3>
+   <div class="starters">${st.map(s=>`<button class="starter" data-st="${s}">${s}...</button>`).join('')}</div>
+   <div class="line"><textarea id="tx" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Type your sentence here">${esc(F.words||'')}</textarea></div>
+   <div class="chips">${[String(I.ans),...chips,'.'].map(c=>`<button class="chip" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+   <div class="msg" id="msg"></div><button class="big gold" id="ex">💡 HEAR AN EXAMPLE</button><button class="big green" id="chk">✔ CHECK IT</button></div>`}${nav(!!F.wordsOk)}`;wireNav();
+  if(F.wordsOk){$('#hear').onclick=()=>say(F.words);$('#redo').onclick=()=>{ac();F.wordsOk=false;save();draw()};return}
+  const tx=$('#tx');const put=s=>{F.words=s;save()};tx.oninput=()=>put(tx.value);
+  $$('[data-st]').forEach(b=>b.onclick=()=>{ac();sfx('pop');tx.value=b.dataset.st+' ';put(tx.value);tx.focus()});
+  $$('[data-c]').forEach(b=>b.onclick=()=>{ac();sfx('pop');const c=b.dataset.c;tx.value=(c==='.'?tx.value.trimEnd():tx.value.replace(/\s*$/,tx.value.trim()?' ':''))+c+(c==='.'?'':' ');put(tx.value)});
+  $('#ex').onclick=()=>{ac();say(I.ex)};
+  $('#chk').onclick=()=>{ac();const p=wordsIssue(f,tx.value);if(p){sfx('boing');msg(p);return}F.words=tx.value.trim();F.wordsOk=true;save();sfx('yay');coinAt($('#chk'),5);draw();say('Great math words! '+F.words)}};
+ draw();if(!F.wordsOk)say(`Write the answer in a sentence. Use a math word like ${chips[0]}.`)}}
+
+function frameHTML(f,big){const I=info(f),F=S.F[f];
+ return `<div class="frameArt"><h3>${KIND[f].i} ${KIND[f].n}</h3>${S.draw['f'+f]?`<img src="${S.draw['f'+f]}" alt="My ${KIND[f].n} picture">`:emojiPic(f)}
+  <div class="fl">📖 ${esc(I.story)}</div><div class="fl">🔢 <b>${esc(I.show)}</b>${I.t==='mis'?` &nbsp;(? = ${I.ans})`:''}</div>
+  <div class="fl">📏 Strip model:</div>${miniStrip(I)}<div class="fl">💬 ${esc(F.words||'')}</div></div>`}
+function miniStrip(I){const T=I.parts[0]+I.parts[1],u=I.unk==='top'?0:I.unk+1,v=[I.top,...I.parts].map((x,i)=>i===u?'?':x);
+ return `<div class="mini"><span style="flex:1">${v[0]} <small>${I.tl}</small></span></div><div class="mini"><span class="p" style="flex:${I.parts[0]/T}">${v[1]}</span><span class="p" style="flex:${I.parts[1]/T}">${v[2]}</span></div>`}
+function framedPage(f){return ()=>{head('Hang it in the gallery! 🖼️','Look at your math art! Everything matches. Tap hang it up!');
+ $('#sb').innerHTML=frameHTML(f)+nav(true,'🖼️ HANG IT UP!');wireNav();say('Look at your math art! Your picture, number sentence, strip model, and words all match. Tap hang it up!')}}
+const framePages=f=>[storyPage(f),picPage(f),sentPage(f),stripPage(f),wordsPage(f),framedPage(f)];
+
+/* ================= 6. THINK BACK (reflection) ================= */
+const RQ=[{q:'How did you draw your "compare" picture?',st:'I drew my compare picture by'},
+ {q:'Which picture was the hardest to draw? Why?',st:'The hardest picture was'},
+ {q:'Where was the missing number hardest to find: at the start, middle, or end?',st:'The missing number was hardest to find'}];
+function reflIssue(t){t=t.trim();const w=t.split(/\s+/).filter(Boolean),R=S.refl;
+ if(w.length<8)return 'Tell a little more. Write at least 8 words.';
+ if(R.q===1&&!/because|since|so /i.test(t))return 'Tell WHY. Use the word because.';
+ if(R.q===2&&!/start|middle|end|beginning/i.test(t))return 'Say where: the start, the middle, or the end.';
+ if(!/^[A-Z]/.test(t))return 'Start with a capital letter.';
+ if(!/[.!]$/.test(t))return 'End with a period.';return ''}
+const P5=[()=>{head('Think back 💭','Pick ONE question. Then write your answer.');const R=S.refl;
+ const draw=()=>{$('#sb').innerHTML=`<div class="panel"><div class="txt">Pick <b>one</b> question:</div>${RQ.map((q,i)=>`<button class="ordC ${R.q===i?'used':''}" data-q="${i}"><b>${i+1}</b>${esc(q.q)}</button>`).join('')}</div>
+  ${R.q!=null?(R.ok?`<div class="detail"><div class="okText">✅ ${esc(R.tx)}</div><button class="big blue" id="redo">✏️ CHANGE IT</button></div>`
+   :`<div class="detail"><h3>💭 ${esc(RQ[R.q].q)}</h3><div class="starters"><button class="starter" id="stb">${esc(RQ[R.q].st)}...</button></div>
+   <div class="line"><textarea id="tx" rows="3" autocapitalize="sentences" spellcheck="true" placeholder="Type your answer here">${esc(R.tx||'')}</textarea></div>
+   <div class="chips">${['because','it was hard','it was easy','I lined them up','the start','the middle','the end','.'].map(c=>`<button class="chip" data-c="${c}">${c}</button>`).join('')}</div>
+   <div class="msg" id="msg"></div><button class="big green" id="chk">✔ CHECK IT</button></div>`):''}${nav(!!R.ok)}`;wireNav();
+  $$('[data-q]').forEach(b=>b.onclick=()=>{ac();sfx('pop');const q=+b.dataset.q;if(R.q!==q){R.q=q;R.ok=false;R.tx=''}save();draw();say(RQ[q].q)});
+  if(R.ok){$('#redo').onclick=()=>{ac();R.ok=false;save();draw()};return}if(R.q==null)return;
+  const tx=$('#tx');tx.oninput=()=>{R.tx=tx.value;save()};
+  $('#stb').onclick=()=>{ac();tx.value=RQ[R.q].st+' ';R.tx=tx.value;save();tx.focus()};
+  $$('[data-c]').forEach(b=>b.onclick=()=>{ac();sfx('pop');const c=b.dataset.c;tx.value=(c==='.'?tx.value.trimEnd():tx.value.replace(/\s*$/,tx.value.trim()?' ':''))+c+(c==='.'?'':' ');R.tx=tx.value;save()});
+  $('#chk').onclick=()=>{ac();const p=reflIssue(tx.value);if(p){sfx('boing');msg(p);return}R.tx=tx.value.trim();R.ok=true;save();sfx('yay');coinAt($('#chk'),5);draw();say('Great thinking! '+R.tx)}};
+ draw();if(R.q==null)say('Pick one question. Then write your answer.')}];
+
+/* ================= 7. PAPER TIME ================= */
+const PCH=['I drew the picture','I wrote the number sentence','I drew the strip model','I wrote the answer in words'];
+function checkList(id,items,sp){const P=S.paper;P[id]=P[id]||[];
+ return {get html(){return items.map((t,i)=>`<div class="check"><span class="s">${P[id][i]?'✅':'⬜'}</span><span class="t">${t}</span><button class="big ${P[id][i]?'gray':'green'}" data-ck="${i}">${P[id][i]?'UNDO':'DONE!'}</button></div>`).join('')},
+  all:()=>items.every((_,i)=>P[id][i]),wire:redraw=>$$('[data-ck]').forEach(b=>b.onclick=()=>{ac();const i=+b.dataset.ck;P[id][i]=!P[id][i];save();if(P[id][i]){sfx('coin');burst(b.getBoundingClientRect().x+40,b.getBoundingClientRect().y,['✏️','⭐'],6)}else sfx('pop');redraw()})}}
+const P6=[
+ ()=>{head('Get your paper ready! 📄','Get a big paper, a pencil, and crayons. Fold your paper into 4 boxes, one box for each math picture. Write a title on each box.');
+  const c=checkList('setup',['I have paper, a pencil, and crayons','I folded my paper into 4 boxes','I wrote my name at the top','I wrote a title in each box: Adding, Subtracting, Comparing, Missing Number']);
+  const draw=()=>{$('#sb').innerHTML=`<div class="panel"><div style="font-size:80px">📄✏️🖍️</div><div class="txt">Time to make your <b>real</b> math art by hand!</div>
+   <div class="pic" style="display:grid;grid-template-columns:1fr 1fr;font-size:22px;font-weight:700;max-width:420px;margin:10px auto;gap:0">${KIND.map(k=>`<div style="border:3px solid #183a4a;padding:18px 4px">${k.i} ${k.n}</div>`).join('')}</div></div>${c.html}${nav(c.all())}`;wireNav();c.wire(draw)};
+  draw();say('Get a big paper, a pencil, and crayons. Fold your paper into 4 boxes, one box for each math picture.')},
+ ...[0,1,2,3].map(f=>()=>{const I=info(f);head(`Copy box ${f+1}: ${KIND[f].n} ✏️`,`Look at your plan. Now draw and write it on paper, in box ${f+1}. Tap done for each part.`);
+  const c=checkList('f'+f,PCH);const draw=()=>{$('#sb').innerHTML=`${frameHTML(f)}<div class="panel txt">✏️ Copy it into <b>box ${f+1}</b> on your paper!</div>${c.html}${nav(c.all())}`;wireNav();c.wire(draw)};
+  draw();say(`Look at your plan for ${KIND[f].n}. Now draw and write it on paper, in box ${f+1}. Tap done for each part.`)}),
+ ()=>{head('Reflection and neat work ✨','Write your reflection on the back of your paper. Then check that your work is neat.');
+  const c=checkList('neat',['I wrote my reflection on the back','My numbers and words are big and easy to read','I erased my mistakes','I colored my pictures','My strip models have straight lines (use a ruler!)']);
+  const draw=()=>{$('#sb').innerHTML=`<div class="detail"><h3>💭 ${esc(RQ[S.refl.q??0].q)}</h3><div class="okText">${esc(S.refl.tx||'')}</div></div>${c.html}${nav(c.all())}`;wireNav();c.wire(draw)};
+  draw();say('Write your reflection on the back of your paper. Then check that your work is neat and easy to read.')},
+ ()=>{head('Turn it in! 📤','Take a clear picture of your paper and upload it to the drop box.');
+  const c=checkList('turnin',['I put my paper flat in good light','I took a clear picture (or a scan) of the front and back','I saved it as a photo or a PDF','I uploaded it to the drop box and saw the "submitted" message']);
+  const draw=()=>{$('#sb').innerHTML=`<div class="panel"><div style="font-size:80px">📸📤</div><div class="txt">Ask Mom or Dad to help!</div></div>${c.html}${nav(c.all())}`;wireNav();c.wire(draw)};
+  draw();say('Put your paper flat in good light. Take a clear picture. Then upload it to the assignment drop box. Ask Mom or Dad to help!')}];
+
+/* ================= 8. GALLERY SHOW ================= */
+function rubricRows(){const all=k=>[0,1,2,3].every(f=>S.F[f][k]),P=S.paper,pc=k=>(P[k]||[]).filter(Boolean).length;
+ const papered=[0,1,2,3].every(f=>pc('f'+f)===4);
+ return [
+  {t:'Pictures: 4 pictures with 4 different kinds of math',s:'Pictures. You made 4 different math pictures.',ok:all('picOk'),go:[0,1,2,3].findIndex(f=>!S.F[f].picOk)+1},
+  {t:'Number Sentence: all 4 match the picture',s:'Number sentences. All 4 match the picture.',ok:all('sentOk'),go:[0,1,2,3].findIndex(f=>!S.F[f].sentOk)+1},
+  {t:'Model: all 4 strip models match the number sentence',s:'Models. All 4 strip models match.',ok:all('stripOk'),go:[0,1,2,3].findIndex(f=>!S.F[f].stripOk)+1},
+  {t:'Answer in Words: all 4 use math words like total, more, fewer',s:'Answer in words. All 4 use math words.',ok:all('wordsOk'),go:[0,1,2,3].findIndex(f=>!S.F[f].wordsOk)+1},
+  {t:'Reflection: correct and complete',s:'Reflection.',ok:!!S.refl.ok,go:5},
+  {t:'Neat Work: all handwritten on paper, neat and easy to read',s:'Neat work. Everything is handwritten and neat.',ok:papered&&pc('neat')===5&&pc('setup')===4,go:6}]}
+function printHTML(){return `<h1>4-mula Frames: Mathsterpiece Gallery</h1><div class="nm">My plan, by Noah</div>${[0,1,2,3].map(f=>{const I=info(f),F=S.F[f];return `<div ${f===2?'class="brk"':''}><h2>${f+1}. ${KIND[f].n}</h2>${S.draw['f'+f]?`<img src="${S.draw['f'+f]}">`:''}<p><b>Story:</b> ${esc(I.story)}</p><p><b>Number sentence:</b> ${esc(I.show)}${I.t==='mis'?` (? = ${I.ans})`:''}</p><p><b>Strip model:</b></p>${miniStrip(I)}<p><b>Answer in words:</b> ${esc(F.words||'')}</p></div>`}).join('')}
+ <h2>Reflection</h2><p><b>${esc(RQ[S.refl.q??0].q)}</b></p><p>${esc(S.refl.tx||'')}</p>`}
+const P7=[()=>{head('Gallery Show! 🏆','Here is your whole Mathsterpiece Gallery! Check the rubric. Remember, the work you turn in is the one you made by hand on paper.');const rows=rubricRows(),all=rows.every(r=>r.ok);
+ $('#sb').innerHTML=`<div class="ttl" style="font-size:clamp(36px,8vw,70px)">GALLERY SHOW! 🏆</div>
+  <h2 style="color:#fff;text-shadow:0 3px 0 #2a7fa0">✅ Rubric check (20 points)</h2>${rows.map(r=>`<div class="check"><span class="s">${r.ok?'✅':'⬜'}</span><span class="t">${r.t}</span><button class="ear" data-say="${esc(r.s)}">👂</button>${r.ok?'':`<button class="big pink" data-g="${r.go}">Fix it</button>`}</div>`).join('')}
+  <h2 style="color:#fff;text-shadow:0 3px 0 #2a7fa0">🖼️ My Math Art</h2>${[0,1,2,3].map(f=>ready(f)?frameHTML(f):'').join('')}
+  ${S.refl.ok?`<div class="frameArt"><h3>💭 Reflection</h3><div class="fl"><b>${esc(RQ[S.refl.q].q)}</b></div><div class="fl">${esc(S.refl.tx)}</div></div>`:''}
+  <button class="big purple" id="readAll">🔊 READ IT TO ME</button><button class="big gold" id="printBtn">🖨️ PRINT MY PLAN</button>
+  <div class="panel txt" style="text-align:left">📤 <b>Remember:</b> the teacher wants your <b>handwritten</b> paper. Turn in the photo of your paper, not this screen! The printed plan is just a helper.</div>
+  <div class="navrow"><button class="big gray" id="bk">◀ BACK</button>${all&&!S.done[7]?'<button class="big green pulse" id="nx">🏆 OPEN THE GALLERY!</button>':''}</div>`;
+ $('#bk').onclick=()=>{ac();show('map')};if($('#nx'))$('#nx').onclick=()=>{ac();next()};
+ $$('[data-g]').forEach(b=>b.onclick=()=>{ac();goStage(+b.dataset.g)});
+ $('#readAll').onclick=()=>{ac();say([0,1,2,3].filter(ready).map(f=>`${KIND[f].n}. ${info(f).story} ${S.F[f].words||''}`).join(' ... ')+(S.refl.tx?' ... '+S.refl.tx:''))};
+ $('#printBtn').onclick=()=>{ac();$('#printArea').innerHTML=printHTML();setTimeout(()=>window.print(),300)};
+ say(all?'Your gallery is ready! Tap open the gallery!':'Almost there! Look for the boxes without a check, and tap fix it.')}];
+
+const PAGES=[P0,framePages(0),framePages(1),framePages(2),framePages(3),P5,P6,P7];
+
+/* ---------- grown-ups menu ---------- */
+(()=>{const NAME="Mathsterpiece Gallery",b=document.getElementById('reset');b.title='Grown-ups';
+ const st=document.createElement('style');st.textContent="#reset{width:56px!important;height:56px!important;font-size:28px!important;background:rgba(255,255,255,.85)!important;box-shadow:0 4px 0 rgba(0,0,0,.15)}#gm{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}#gm.on{display:flex}#gm .gb{background:#fff;border-radius:30px;padding:22px;max-width:480px;width:100%;text-align:center;color:#222;box-shadow:0 10px 0 rgba(0,0,0,.2);max-height:92vh;overflow:auto}#gm h2{margin:0 0 6px;font-size:30px}#gm p,#gm li{font-size:19px;margin:6px 0;line-height:1.35;text-align:left}#gm button{display:block;width:100%;margin:10px 0;padding:16px;border-radius:20px;font-family:inherit;font-size:22px;font-weight:700;border:4px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.18);cursor:pointer}#gm .a{background:#2a9df4;color:#fff}#gm .r{background:#ff5a4f;color:#fff}#gm .c{background:#eee;color:#333}#gm small{color:#777;font-size:15px}";document.head.appendChild(st);
+ const m=document.createElement('div');m.id='gm';document.body.appendChild(m);
+ const fresh=()=>{try{sessionStorage.clear()}catch(_){}location.replace(location.pathname+'?v='+Date.now())};
+ const main=()=>{m.innerHTML='<div class="gb"><h2>⚙️ Grown-ups</h2><p style="text-align:center">'+NAME+'</p><button class="a" data-g="sup">📋 Coach guide</button><button class="a" data-g="new">🔄 Get the newest version</button><button class="r" data-g="reset">🗑️ Start over (erase progress)</button><button class="c" data-g="close">✖ Close</button><small>Version: '+(window.GAMEVER||'')+'</small></div>'};
+ const sup=()=>{m.innerHTML='<div class="gb"><h2>📋 Coach guide</h2><p>Math 1A, Unit 5 Lesson 9. The rubric needs the 4 pictures to be <b>handwritten</b> on paper, so this game is the planning step. Paper Time walks him through copying each frame by hand.</p><ul><li>Supplies: paper, pencil, crayons, a ruler for strip models.</li><li>Help him make up problems; act them out with toys if needed.</li><li>Talk about part and whole: is the unknown the whole strip or one part?</li><li>Numbers stay from 1 to 20.</li><li>Upload a clear photo or scan of the front (4 boxes) and back (reflection).</li></ul><button class="c" data-g="main">◀ Back</button></div>'};
+ const ask=()=>{m.innerHTML='<div class="gb"><h2>Start over?</h2><p>This erases all coins, drawings, and writing in '+NAME+'. It cannot be undone.</p><button class="r" data-g="yes">Yes, start over</button><button class="c" data-g="main">No, go back</button></div>'};
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();main();m.classList.add('on')});
+ m.addEventListener('click',e=>{const g=e.target.closest('[data-g]');if(!g){if(e.target===m)m.classList.remove('on');return}const k=g.dataset.g;
+  if(k==='close')m.classList.remove('on');else if(k==='new')fresh();else if(k==='reset')ask();else if(k==='main')main();else if(k==='sup')sup();
+  else if(k==='yes'){try{localStorage.removeItem(KEY)}catch(_){}fresh()}})})();
+hud();
+const VER='2026-12-15a';window.GAMEVER=VER;
+$('#verTag').textContent='Version '+VER;
+function checkUpdate(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
+ if(m&&m[1]!==VER){let tried=null;try{tried=sessionStorage.getItem('mgReload')}catch(_){}if(tried===m[1])return;try{sessionStorage.setItem('mgReload',m[1])}catch(_){}location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{})}
+checkUpdate();
+addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+</script>
+</body>
+</html>
