@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Map Maker">
+<meta name="theme-color" content="#3aa35a">
+<title>Noah's Map Maker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A7%AD%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+
+:root{--ink:#183a4a;--sh:#a9d9e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);background:linear-gradient(#ffd9f3,#d8c9ff 45%,#9d8cff);touch-action:manipulation}
+button{font-family:inherit;cursor:pointer;border:none;padding:0;color:inherit}
+#hud{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+.round{width:72px;height:72px;border-radius:24px;background:#fff;font-size:36px;box-shadow:0 7px 0 var(--sh),0 10px 18px rgba(0,0,0,.12)}
+.round:active{transform:translateY(6px);box-shadow:0 1px 0 var(--sh)}
+.coins{display:flex;align-items:center;gap:8px;background:linear-gradient(#fff7c2,#ffd84a);font-weight:700;font-size:34px;padding:8px 24px 8px 14px;border-radius:40px;box-shadow:0 7px 0 #d69e00;border:4px solid #fff;color:#6b4200}
+.coins.bump{animation:bump .4s}@keyframes bump{50%{transform:scale(1.25)}}
+.screen{position:fixed;inset:0;display:none;overflow-y:auto;padding:96px 14px 80px}
+.screen.on{display:block;animation:fade .35s}@keyframes fade{from{opacity:0;transform:scale(.97)}}
+.wrap{max-width:900px;margin:0 auto;text-align:center}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-40px) scale(1.12)}}
+@keyframes buzz{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-2px,-1px)}}
+.wig{animation:wig .45s 2}.buzz{animation:buzz .08s 10}
+.big{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:80px;padding:12px 30px;border-radius:30px;border:5px solid #fff;font-size:28px;font-weight:700;color:#fff;box-shadow:0 9px 0 rgba(0,0,0,.2),0 14px 22px rgba(0,0,0,.12);margin:6px}
+.big:active{transform:translateY(7px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.big[disabled]{opacity:.4;pointer-events:none}
+.green{background:linear-gradient(#7dffa8,#1fc764);color:#064d22}.pink{background:linear-gradient(#ffb0cb,#ff4f8b)}.purple{background:linear-gradient(#c6a8ff,#8e5cff)}.gold{background:linear-gradient(#ffe46b,#ffb300);color:#5a3500}.blue{background:linear-gradient(#8ee8ff,#2a9df4)}.gray{background:linear-gradient(#f3f0fa,#d6d0e6);color:#4a4060}
+.huge{font-size:42px;min-height:104px;padding:16px 56px;border-radius:40px}
+/* stage pages */
+.dots{display:flex;gap:6px;justify-content:center;margin:2px 0 10px}.dots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.6);border:2px solid #fff}.dots i.on{background:#ff4f8b}.dots i.done{background:#2ecc71}
+.navrow{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative;background:#fff;border-radius:28px;border:6px solid #fff;padding:12px 6px;box-shadow:0 9px 0 var(--sh);font-size:21px;font-weight:700}
+.card .e{display:block;font-size:60px;line-height:1.15}
+.card.sel{border-color:#2ecc71;background:#e8fff0;box-shadow:0 9px 0 #19a35a}
+.card.sel::after{content:'✅';position:absolute;top:-14px;right:-8px;font-size:32px}
+.card:active{transform:translateY(5px)}
+.choice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.opt{background:#fff;border:5px solid #e4dcf7;border-radius:24px;padding:10px 16px;font-size:clamp(20px,4vw,26px);font-weight:700;box-shadow:0 6px 0 var(--sh);min-width:130px}
+.opt .e{font-size:40px;display:block}
+.opt.sel{border-color:#ff4f8b;background:#ffe3ee;box-shadow:0 6px 0 #d0306b}
+.opt:active{transform:translateY(5px)}
+.row{display:flex;align-items:center;gap:12px;background:#fff;border-radius:26px;padding:12px;margin:12px 0;box-shadow:0 7px 0 var(--sh);text-align:left;flex-wrap:wrap}
+.row .e{font-size:50px;flex:0 0 auto}.row .t{flex:1;font-size:clamp(20px,4vw,26px);font-weight:700;min-width:140px}
+.ordC{display:block;width:100%;text-align:left;background:#fff;border-radius:22px;padding:14px 18px;margin:10px 0;box-shadow:0 6px 0 var(--sh);font-size:clamp(20px,4vw,26px);font-weight:600;border:5px solid #fff}
+.ordC b{display:inline-block;width:42px;height:42px;line-height:42px;text-align:center;border-radius:50%;background:#2ecc71;color:#fff;margin-right:10px}
+.ordC.used{background:#e8fff0;border-color:#2ecc71}
+/* writing */
+.detail{background:#fff;border-radius:30px;padding:16px;box-shadow:0 9px 0 var(--sh);text-align:left;margin:12px 0}
+.detail h3{margin:0 0 8px;font-size:clamp(22px,4.6vw,30px);display:flex;align-items:center;gap:10px}
+.starters{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.starter{background:linear-gradient(#8ee8ff,#2a9df4);color:#fff;font-weight:700;font-size:clamp(19px,3.8vw,25px);border-radius:22px;padding:12px 18px;border:4px solid #fff;box-shadow:0 6px 0 #1f7fc2}
+.starter:active{transform:translateY(5px);box-shadow:0 1px 0 #1f7fc2}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:clamp(22px,4.6vw,30px);font-weight:600;background:#fffbe9;border-radius:22px;padding:12px;border:4px dashed #ffc94a}
+.line .st{color:#1f6fb8;font-weight:700}
+.line textarea{flex:1 1 100%;min-width:200px;resize:none;line-height:1.3;font:inherit;font-size:clamp(22px,4.6vw,30px);border:4px solid #2a9df4;border-radius:18px;padding:8px 12px;-webkit-user-select:text;user-select:text;color:var(--ink);background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#fff3c4;border:3px solid #ffd84a;border-radius:18px;padding:6px 12px;font-size:20px;font-weight:700}
+.msg{margin-top:10px;font-size:clamp(19px,3.8vw,25px);font-weight:700;min-height:1.3em}
+/* drawing */
+.pad{background:#fff;border-radius:28px;padding:10px;box-shadow:0 9px 0 var(--sh)}
+.pad canvas{width:100%;aspect-ratio:4/3;border:4px dashed #d8c9ff;border-radius:18px;touch-action:none;display:block;background:#fff}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px}
+.pc{width:46px;height:46px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #ccc}
+.pc.sel{box-shadow:0 0 0 5px #2c1f4a}
+.pb{min-width:52px;height:52px;border-radius:16px;background:#f3f0fa;font-size:26px;padding:0 8px;box-shadow:0 4px 0 var(--sh)}
+.pb.sel{background:#ffd84a}
+.port{text-align:left;background:#fff;border-radius:30px;padding:18px;box-shadow:0 9px 0 var(--sh)}
+.port h3{margin:14px 0 4px;color:#8e5cff;font-size:24px}.port p,.port li{font-size:21px;margin:4px 0}.port img{max-width:100%;max-height:260px;border:3px solid #eee;border-radius:12px}
+/* overlay */
+.ov{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(40,20,80,.5);padding:16px}
+.ov.on{display:flex;animation:fade .3s}
+.box{background:#fff;border-radius:44px;padding:26px 34px;text-align:center;box-shadow:0 12px 0 var(--sh);animation:popin .5s cubic-bezier(.3,1.6,.6,1);max-width:540px}
+@keyframes popin{from{transform:scale(.3)}}
+.box .bi{font-size:110px;animation:jump .9s infinite}.box h2{font-size:36px;margin:8px 0 18px}
+.fx{position:fixed;pointer-events:none;z-index:90;font-size:36px;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:85}
+#reset{position:fixed;right:10px;bottom:10px;z-index:46;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.5);font-size:20px}
+#printArea{display:none}
+
+html,body{background:linear-gradient(#fff4dc,#bdeefa 45%,#45b3d6)}
+.ttl{text-shadow:0 6px 0 #ff8a00,0 12px 0 #b4530a,0 18px 26px rgba(0,0,0,.25)}
+.dots i.on{background:#ff8a00}
+/* gallery map */
+#hall{border-radius:40px;background:linear-gradient(#8c2f39,#5a1a24);border:6px solid #fff;box-shadow:0 12px 0 #3d1018;padding:22px 14px 14px;max-width:min(680px,max(330px,82vh));margin:0 auto}
+.lots{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 14px}
+.lot{position:relative;aspect-ratio:1;border-radius:10px;background:linear-gradient(#fffbe9,#ffe9a8);border:9px solid #e0a526;outline:3px solid #8a5a00;box-shadow:0 8px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:clamp(13px,3.2vw,19px);line-height:1.1;padding:4px}
+.lot .i{font-size:clamp(34px,9vw,60px);line-height:1.15}
+.lot .num{position:absolute;top:-16px;left:-16px;width:40px;height:40px;border-radius:50%;background:#ff8a00;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;border:3px solid #fff}
+.lot.done .num{background:#2ecc71}
+.lot.lock{background:#ece6dc;color:#8a7f70;border-color:#b9a98a}.lot.lock .i{opacity:.55}
+.lot.cur{box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 0 7px rgba(255,255,255,.8),0 0 34px 12px #fff59d;animation:pulse 1.4s infinite;z-index:2}
+.lot .flag{position:absolute;top:-18px;right:-12px;font-size:32px}
+.lot .pal{position:absolute;bottom:-20px;right:-14px;font-size:clamp(32px,7vw,44px);animation:bob 1.6s ease-in-out infinite}
+.lot.final{grid-column:2/-1;aspect-ratio:auto;flex-direction:row;gap:12px;font-size:clamp(18px,4vw,26px)}
+.shelf{position:relative;margin-top:26px;background:linear-gradient(#f6e7c8,#e2c58f);border-radius:16px;padding:10px 6px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:4px;border:4px solid #fff}
+.deco{font-size:clamp(28px,7vw,44px);filter:grayscale(1);opacity:.35;transform:scale(.8);transition:transform .6s cubic-bezier(.5,-.6,.5,1.8),opacity .6s,filter .6s;background:none}
+.deco.on{filter:none;opacity:1;transform:scale(1)}
+.deco.next{opacity:.7;filter:grayscale(.3);animation:pulse 1.2s infinite}
+#mk{margin-top:26px;background:#fff;border-radius:28px;padding:14px 16px;box-shadow:0 8px 0 var(--sh);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+#mk .ic{font-size:54px}#mk .tx{font-size:clamp(20px,4.4vw,28px);font-weight:700;text-align:left;flex:1;min-width:180px}#mk .cost{font-size:.8em;color:#b07a00}
+
+:root{--ink:#1d3b22;--sh:#b5dfb0}
+html,body{background:linear-gradient(#e9fbd8,#b6ebb0 45%,#4fb36a)}
+.ttl{text-shadow:0 6px 0 #2a9df4,0 12px 0 #1c5f9a,0 18px 26px rgba(0,0,0,.25)}
+#hall{border-radius:40px;background:linear-gradient(#7ac77a,#3f8f4a);border:6px solid #fff;box-shadow:0 12px 0 #2c6a35;padding:22px 14px 14px;max-width:min(680px,max(330px,82vh));margin:0 auto}
+.lots{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 14px}
+.lot{position:relative;aspect-ratio:1;border-radius:26px;background:linear-gradient(#fffbe9,#ffe9a8);border:5px solid #fff;box-shadow:0 8px 0 #a77a1f;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:clamp(13px,3.2vw,19px);line-height:1.1;padding:4px}
+.lot .i{font-size:clamp(34px,9vw,60px);line-height:1.15}
+.lot .num{position:absolute;top:-14px;left:-14px;width:40px;height:40px;border-radius:50%;background:#2a9df4;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;border:3px solid #fff}
+.lot.done .num{background:#2ecc71}
+.lot.lock{background:#e8eee6;box-shadow:0 8px 0 #9fb19a;color:#77836f}.lot.lock .i{opacity:.55}
+.lot.cur{box-shadow:0 8px 0 #a77a1f,0 0 0 7px rgba(255,255,255,.8),0 0 34px 12px #fff59d;animation:pulse 1.4s infinite;z-index:2}
+.lot .flag{position:absolute;top:-16px;right:-10px;font-size:32px}
+.lot .pal{position:absolute;bottom:-18px;right:-12px;font-size:clamp(32px,7vw,44px);animation:bob 1.6s ease-in-out infinite}
+.lot.final{grid-column:1/-1;aspect-ratio:auto;flex-direction:row;gap:12px;min-height:100px;font-size:clamp(18px,4vw,26px)}
+.shelf{margin-top:22px;background:linear-gradient(#cfeec7,#9fd897);border-radius:20px;padding:10px 6px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:4px;border:4px solid #fff}
+.deco{font-size:clamp(28px,7vw,44px);filter:grayscale(1);opacity:.35;transform:scale(.8);transition:transform .6s cubic-bezier(.5,-.6,.5,1.8),opacity .6s,filter .6s;background:none}
+.deco.on{filter:none;opacity:1;transform:scale(1)}.deco.next{opacity:.7;filter:grayscale(.3);animation:pulse 1.2s infinite}
+#mk{margin-top:26px;background:#fff;border-radius:28px;padding:14px 16px;box-shadow:0 8px 0 var(--sh);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+#mk .ic{font-size:54px}#mk .tx{font-size:clamp(20px,4.4vw,28px);font-weight:700;text-align:left;flex:1;min-width:180px}#mk .cost{font-size:.8em;color:#b07a00}
+/* map pictures */
+.mapPic{position:relative;max-width:640px;margin:8px auto;border-radius:20px;overflow:hidden;border:5px solid #fff;box-shadow:0 8px 0 var(--sh);background:#fff}
+.mapPic img,.mapPic svg{display:block;width:100%;height:auto}
+.hs{position:absolute;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(255,216,74,.85);border:4px solid #fff;font-size:24px;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.3);animation:pulse 1.3s infinite}
+.hs.seen{background:rgba(46,204,113,.9);animation:none}
+.hs.hit{width:72px;height:72px;background:rgba(255,255,255,.01);border:4px dashed rgba(255,255,255,0);animation:none;box-shadow:none}
+.hs.hit.show{border-color:#ff8a00;background:rgba(255,216,74,.35)}
+/* compass */
+.rose{position:relative;width:min(320px,80vw);aspect-ratio:1;margin:10px auto}
+.rose .c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:110px}
+.slot{position:absolute;width:76px;height:76px;transform:translate(-50%,-50%);border-radius:50%;border:5px dashed #2a9df4;background:#fff;font-size:40px;font-weight:700;color:#1c5f9a}
+.slot.ok{border-style:solid;border-color:#2ecc71;background:#e8fff0;color:#139c4b}
+.letters{display:flex;gap:12px;justify-content:center;margin:8px 0}
+.letter{width:80px;height:80px;border-radius:22px;background:linear-gradient(#8ee8ff,#2a9df4);color:#fff;font-size:44px;font-weight:700;border:4px solid #fff;box-shadow:0 6px 0 #1f7fc2}
+.letter.sel{box-shadow:0 0 0 6px #ff8a00,0 6px 0 #1f7fc2}.letter.used{opacity:.25;pointer-events:none}
+/* builder */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;background:#cfe9c6;border-radius:16px;padding:6px;max-width:600px;margin:6px auto}
+.cell{aspect-ratio:1;background:#eaf8e2;border-radius:8px;font-size:clamp(24px,6.5vw,42px);display:flex;align-items:center;justify-content:center}
+.cell.road{background:#b9b9b9}
+.stk{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.st{background:#fff;border:4px solid #fff;border-radius:16px;padding:4px 8px;font-size:17px;font-weight:700;box-shadow:0 4px 0 var(--sh);min-width:70px}.st .e{display:block;font-size:34px}
+.st.sel{border-color:#ff8a00;background:#fff3c4}
+.keyBox{background:#fff;border:4px solid #1d3b22;border-radius:16px;padding:8px 12px;text-align:left;display:inline-block;min-width:200px;margin:6px}
+.keyBox h4{margin:0 0 4px;font-size:22px;text-align:center}.keyBox div{font-size:21px;font-weight:600}
+.myMap{background:#fff;border-radius:24px;padding:10px;box-shadow:0 8px 0 var(--sh);max-width:640px;margin:8px auto;position:relative}
+.myMap h3{margin:4px 0;font-size:clamp(24px,5vw,34px)}
+.myMap .mini{position:absolute;top:8px;right:12px;font-size:16px;font-weight:700;line-height:1;text-align:center}
+@media print{
+ body{background:#fff;overflow:visible;height:auto}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block;font-family:Arial,sans-serif;color:#000;padding:6px 18px}
+ #printArea h1{font-size:24px;text-align:center;margin:0 0 6px}
+ #printArea p{font-size:17px;margin:4px 0}
+ #printArea img{max-width:90%;max-height:620px;display:block;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<div id="hud" style="display:none"><button class="round" id="mapBtn" aria-label="Map">🗺️</button><div class="coins" id="coins">🪙 <span id="cn">0</span></div><button class="round" id="muteBtn" aria-label="Sound">🔊</button></div>
+<button id="reset" aria-label="Grown-ups menu">⚙️</button>
+
+<section class="screen on" id="title"><div class="wrap">
+  <div class="ttl" style="font-size:clamp(50px,11vw,100px)">MAP<br>MAKER</div>
+  <div style="font-size:100px;margin:10px 0;animation:jump 1.2s infinite">🦊🧭</div>
+  <img class="star" src="img/noah-map.jpg" alt="Noah's neighborhood map">
+  <div style="margin-top:18px"><button class="big green huge pulse" id="playBtn">▶ PLAY</button></div>
+  <div id="verTag" style="margin-top:14px;font-size:15px;font-weight:600;opacity:.6"></div>
+</div></section>
+
+<section class="screen" id="map"><div class="wrap">
+  <div class="ask"><span id="mapAsk">Tap the glowing spot!</span> <button class="ear" id="mapEar">👂</button></div>
+  <div id="hall"></div>
+  <div id="mk"></div>
+</div></section>
+
+<section class="screen" id="st"><div class="wrap">
+  <div class="ask"><span id="stAsk"></span> <button class="ear" id="stEar">👂</button></div>
+  <div class="dots" id="dots"></div>
+  <div id="sb"></div>
+</div></section>
+
+<div class="ov" id="ov"><div class="box"><div class="bi" id="ovIc">🏆</div><h2 id="ovTx"></h2><button class="big green" id="ovOk">GO! ➜</button></div></div>
+<canvas id="conf"></canvas>
+<div id="printArea"></div>
+
+<script>
+const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];const rnd=n=>Math.floor(Math.random()*n);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='mapMaker_noah_v1';
+const FRESH=()=>({coins:0,done:[0,0,0,0,0,0,0],pg:[0,0,0,0,0,0,0],mk:0,muted:false,paper:{}});
+let S;try{S=Object.assign(FRESH(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=FRESH()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- sound + voice ---------- */
+let AC=null;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type='sine',vol=.2,t0=0,f2){const a=ac();if(!a||S.muted)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+function sfx(n){({pop:()=>tone(450,.14,'sine',.35,0,1200),coin:()=>{tone(988,.08,'square',.1);tone(1319,.25,'square',.1,.08)},yay:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.22,i*.1)),boing:()=>tone(200,.4,'sine',.3,0,500),build:()=>[392,523,659].forEach((f,i)=>tone(f,.18,'triangle',.2,i*.09)),click:()=>tone(700,.06,'square',.08)}[n]||(()=>{}))()}
+let VOICE=null;function pickVoice(){if(!('speechSynthesis' in window))return;const vs=speechSynthesis.getVoices();for(const p of['Samantha','Google US English','Microsoft Aria','Microsoft Jenny','Karen','Microsoft Zira']){const v=vs.find(v=>v.name.includes(p));if(v){VOICE=v;return}}VOICE=vs.find(v=>/^en/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+let sT=null;function say(t){if(!('speechSynthesis' in window)||!t||S.muted)return;clearTimeout(sT);speechSynthesis.cancel();sT=setTimeout(()=>{const u=new SpeechSynthesisUtterance(t.replace(/−/g,' minus ').replace(/\?/g,'?'));if(VOICE)u.voice=VOICE;u.lang=VOICE?VOICE.lang:'en-US';u.rate=.82;u.pitch=1.1;speechSynthesis.speak(u)},60)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b){ac();say(b.dataset.say)}});
+
+/* ---------- fx ---------- */
+function burst(x,y,ch=['✨','⭐','🪙'],n=12){for(let i=0;i<n;i++){const p=document.createElement('div');p.className='fx';p.textContent=ch[i%ch.length];const a=Math.random()*6.28,r=70+rnd(100);p.style.left=x+'px';p.style.top=y+'px';p.style.setProperty('--dx',Math.cos(a)*r+'px');p.style.setProperty('--dy',Math.sin(a)*r+'px');document.body.appendChild(p);setTimeout(()=>p.remove(),950)}}
+const cv=$('#conf'),cx=cv.getContext('2d');let parts=[],raf=null;
+function confetti(){cv.width=innerWidth;cv.height=innerHeight;for(let i=0;i<140;i++)parts.push({x:rnd(cv.width),y:-rnd(cv.height/2),vx:Math.random()*3-1.5,vy:2+Math.random()*4,r:0,vr:Math.random()*.3,s:8+rnd(8),c:['#ff8a00','#ffd84a','#2ecc71','#2a9df4','#e0457b'][i%5]});if(!raf)raf=requestAnimationFrame(loop)}
+function loop(){cx.clearRect(0,0,cv.width,cv.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()});parts=parts.filter(p=>p.y<cv.height+20);raf=parts.length?requestAnimationFrame(loop):(cx.clearRect(0,0,cv.width,cv.height),null)}
+function hud(){$('#cn').textContent=S.coins;$('#muteBtn').textContent=S.muted?'🔇':'🔊'}
+function addCoins(n,x,y){S.coins+=n;save();hud();sfx('coin');const c=$('#coins');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');burst(x??innerWidth/2,y??innerHeight/2)}
+const coinAt=(el,n)=>{const r=el.getBoundingClientRect();addCoins(n,r.x+r.width/2,r.y)};
+let ovCb=null;function showOv(ic,tx,sp,cb){$('#ovIc').textContent=ic;$('#ovTx').textContent=tx;$('#ov').classList.add('on');sfx('yay');confetti();say(sp||tx);ovCb=cb}
+$('#ovOk').onclick=()=>{$('#ov').classList.remove('on');const c=ovCb;ovCb=null;c&&c()};
+
+
+/* ---------- screens ---------- */
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function clearT(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]}
+function show(id){clearT();$$('.screen').forEach(s=>s.classList.remove('on'));$('#'+id).classList.add('on');$('#'+id).scrollTop=0;$('#hud').style.display=id==='title'?'none':'flex';if(id==='map')mapInit()}
+$('#mapBtn').onclick=()=>{sfx('pop');show('map')};$('#muteBtn').onclick=()=>{S.muted=!S.muted;save();hud();if(S.muted&&'speechSynthesis' in window)speechSynthesis.cancel()};
+$('#playBtn').onclick=()=>{ac();sfx('yay');say("Hi! I'm Finn the Fox, the map explorer! Maps help us find places. Let's learn the parts of a map, then look at the great map you made of your neighborhood!");show('map')};
+
+const LOTS=[
+ {n:'Parts of a Map',i:'🗺️',b:'📜'},
+ {n:'Compass Rose',i:'🧭',b:'🧭'},
+ {n:'My Map Tour',i:'⭐',b:'🏡'},
+ {n:'Which Way?',i:'⬆️',b:'🎯'},
+ {n:'Build a Map',i:'🧱',b:'🏘️'},
+ {n:'Map Check',i:'✅',b:'📋'},
+ {n:'Map Show',i:'🏆',b:'🏆'}];
+const open=i=>i===0||S.done[i-1]||S.done[i];
+function finish(i,msg){const first=!S.done[i];S.done[i]=1;S.pg[i]=0;save();if(first)addCoins(20);sfx('build');showOv(LOTS[i].b,msg,msg,()=>show('map'))}
+const MK=[
+ {ic:'🌳',n:'Tree',cost:10,line:'A tree for the town!'},
+ {ic:'🏪',n:'Store',cost:15,line:'A store. Let\'s go shopping!'},
+ {ic:'🏦',n:'Bank',cost:15,line:'A bank keeps money safe.'},
+ {ic:'🚒',n:'Fire station',cost:20,line:'The fire station helps the town!'},
+ {ic:'🏞️',n:'Lake',cost:20,line:'A lake to splash in!'},
+ {ic:'🎡',n:'Fun park',cost:25,line:'A fun park! Wheee!'},
+ {ic:'🎆',n:'Fireworks',cost:30,line:'Fireworks over the neighborhood!'}];
+function mapInit(){hud();const cur=S.done.indexOf(0);
+ $('#hall').innerHTML=`<div class="lots">${LOTS.map((l,i)=>`<button class="lot ${open(i)?'':'lock'} ${S.done[i]?'done':''} ${i===cur?'cur':''} ${i===6?'final':''}" data-i="${i}"><span class="num">${i+1}</span><span class="i">${S.done[i]?l.b:open(i)?l.i:'🔒'}</span><span>${l.n}</span>${S.done[i]?'<span class="flag">⭐</span>':''}${i===cur?'<span class="pal">🦊</span>':''}</button>`).join('')}</div>
+  <div class="shelf">${MK.map((m,i)=>`<button class="deco ${i<S.mk?'on':''} ${i===S.mk?'next':''}" data-d="${i}">${m.ic}</button>`).join('')}</div>`;
+ $$('.lot').forEach(b=>b.onclick=()=>{ac();const i=+b.dataset.i;if(!open(i)){sfx('boing');b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),900);say(`That spot is locked. Finish number ${cur+1} first, ${LOTS[cur].n}!`);return}
+  sfx('pop');burst(b.getBoundingClientRect().x+b.offsetWidth/2,b.getBoundingClientRect().y+b.offsetHeight/2,['🧭','✨','⭐'],8);setTimeout(()=>goStage(i),400)});
+ $$('.deco').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;if(i<S.mk){ac();sfx('build');say(MK[i].line);b.classList.remove('buzz');void b.offsetWidth;b.classList.add('buzz')}});
+ const k=mkDraw();let line;
+ if(k&&k.can)line=`You have ${S.coins} coins! Tap BUY IT to add a ${k.m.n.toLowerCase()} to the town!`;
+ else if(cur<0)line='You did it all! Tap number 7, the Map Show, any time.';
+ else if(cur===0&&S.coins===0)line='Tap number 1, the glowing spot, to start. Earn coins to build a town!';
+ else line=`Tap number ${cur+1}, ${LOTS[cur].n}!`;
+ $('#mapAsk').textContent=cur<0?'All done! 🎉':`Tap number ${cur+1}!`;$('#mapEar').onclick=()=>say(line);later(()=>say(line),300)}
+function mkDraw(){const m=MK[S.mk],box=$('#mk');
+ if(!m){box.innerHTML='<span class="ic">🏆</span><span class="tx">Your town is all built! Tap the buildings.</span>';return null}
+ const can=S.coins>=m.cost;
+ box.innerHTML=`<span class="ic">${m.ic}</span><span class="tx">${m.n}<br><span class="cost">Costs 🪙 ${m.cost}</span></span><button class="ear" data-say="${m.n}. It costs ${m.cost} coins.">👂</button>${can?'<button class="big gold pulse" id="mkGo" style="margin:0">BUY IT!</button>':''}`;
+ if(can)$('#mkGo').onclick=()=>{ac();S.coins-=m.cost;S.mk++;save();hud();sfx('coin');const i=S.mk-1;mapInit();const d=$(`[data-d="${i}"]`);if(d){const r=d.getBoundingClientRect();burst(r.x+r.width/2,r.y+r.height/2,['✨','⭐'],14)}later(()=>say(m.line),500)};
+ return {m,can}}
+/* stage engine: each stage is a list of pages */
+let SI=0;
+function goStage(i){SI=i;show('st');renderPage()}
+function pages(){return PAGES[SI]}
+function renderPage(){clearT();const P=pages();let p=S.pg[SI]||0;if(p>=P.length)p=0;S.pg[SI]=p;
+ $('#dots').innerHTML=P.map((_,k)=>`<i class="${k<p?'done':k===p?'on':''}"></i>`).join('');
+ $('#sb').innerHTML='';$('#st').scrollTop=0;P[p]()}
+function next(){S.pg[SI]=(S.pg[SI]||0)+1;save();if(S.pg[SI]>=pages().length){finish(SI,FIN[SI]);return}renderPage()}
+function back(){if((S.pg[SI]||0)>0){S.pg[SI]--;save();renderPage()}else show('map')}
+function head(t,sp){$('#stAsk').textContent=t;$('#stEar').onclick=()=>say(sp||t)}
+function nav(ok,label='NEXT ➜'){return `<div class="navrow"><button class="big gray" id="bk">◀ BACK</button><button class="big green ${ok?'pulse':''}" id="nx" ${ok?'':'disabled'}>${label}</button></div>`}
+function wireNav(){$('#bk').onclick=()=>{ac();sfx('pop');back()};$('#nx').onclick=()=>{ac();sfx('pop');next()}}
+const enableNext=()=>{const n=$('#nx');if(n){n.disabled=false;n.classList.add('pulse')}};
+const msg=(t,ok)=>{const m=$('#msg');if(m){m.className='msg '+(ok?'ok':'bad');m.textContent=t}say(t)};
+
+const FIN=['You know the parts of a map!','You are a compass champ!','What a great map you made!','You found your way!','You built a whole neighborhood!','Your map is checked!','Your map is in the Map Show!'];
+
+/* ================= 1. PARTS OF A MAP ================= */
+/* our own little town map: title, compass, legend, symbols */
+function townSVG(){return `<svg viewBox="0 0 400 300" font-family="Fredoka,sans-serif">
+ <rect width="400" height="300" fill="#ffe873"/><rect width="400" height="40" fill="#2f9e55"/><text x="200" y="29" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">Maple Town</text>
+ <rect x="0" y="150" width="400" height="26" fill="#ccc"/><rect x="180" y="40" width="26" height="260" fill="#ccc"/>
+ <text x="90" y="168" text-anchor="middle" font-size="13" font-weight="700">Oak Street</text>
+ <text x="60" y="115" font-size="54">🏪</text><text x="240" y="115" font-size="54">🏫</text><text x="40" y="260" font-size="54">🌳</text><text x="120" y="250" font-size="40">🏠</text>
+ <g transform="translate(240,236)"><text x="0" y="-18" text-anchor="middle" font-size="15" font-weight="700">N</text><text x="0" y="34" text-anchor="middle" font-size="15" font-weight="700">S</text><text x="-26" y="6" text-anchor="middle" font-size="15" font-weight="700">W</text><text x="26" y="6" text-anchor="middle" font-size="15" font-weight="700">E</text><path d="M0-14 4-4 14 0 4 4 0 14-4 4-14 0-4-4Z" fill="#2f9e55"/></g>
+ <rect x="282" y="186" width="110" height="106" rx="10" fill="#fff" stroke="#2f9e55" stroke-width="3"/><text x="337" y="204" text-anchor="middle" font-size="14" font-weight="700">Map Key</text>
+ <text x="290" y="226" font-size="16">🏪</text><text x="312" y="224" font-size="13">store</text><text x="290" y="248" font-size="16">🏫</text><text x="312" y="246" font-size="13">school</text><text x="290" y="270" font-size="16">🌳</text><text x="312" y="268" font-size="13">tree</text><text x="290" y="290" font-size="15">🏠</text><text x="312" y="288" font-size="13">house</text></svg>`}
+const PARTS=[{k:'title',x:50,y:7,n:'Title',s:'The title tells what the map shows. This map shows Maple Town.'},
+ {k:'compass',x:60,y:79,n:'Compass rose',s:'The compass rose shows directions. N is north, S is south, E is east, and W is west.'},
+ {k:'key',x:84,y:80,n:'Map key',s:'The map key, or legend, tells what the symbols mean.'},
+ {k:'sym',x:21,y:33,n:'Symbol',s:'A symbol is a little picture that stands for a real place. This symbol is a store.'}];
+const P0=[
+ ()=>{head('Tap the parts of a map! 🗺️','A map has a title, a compass rose, and a map key with symbols. Tap each glowing circle.');const W=S.parts=S.parts||{};
+  const draw=()=>{const all=PARTS.every(p=>W[p.k]);$('#sb').innerHTML=`<div class="mapPic">${townSVG()}${PARTS.map((p,i)=>`<button class="hs ${W[p.k]?'seen':''}" data-p="${i}" style="left:${p.x}%;top:${p.y}%">${W[p.k]?'✓':'?'}</button>`).join('')}</div>
+   <div class="panel txt" id="pinfo">${all?'✅ You found every part!':'Tap each glowing circle!'}</div>${nav(all)}`;wireNav();
+   $$('[data-p]').forEach(b=>b.onclick=()=>{ac();const p=PARTS[+b.dataset.p],first=!W[p.k];W[p.k]=1;save();sfx('pop');say(p.s);if(first)coinAt(b,3);draw();$('#pinfo').innerHTML=`<b>${p.n}:</b> ${p.s}`;if(PARTS.every(q=>W[q.k]))enableNext()})};
+  draw();say('A map has a title, a compass rose, and a map key with symbols. Tap each glowing circle.')},
+ ()=>{head('Quiz time! 🤔','Answer the map questions.');
+  const Q=[{q:'What tells what the map shows?',o:['Title','Compass rose','Map key'],a:0},{q:'What shows north, south, east, and west?',o:['Map key','Compass rose','Title'],a:1},{q:'What tells what the symbols mean?',o:['Title','Map key','Compass rose'],a:1},{q:'In Maple Town, what does 🏫 stand for?',o:['store','house','school'],a:2}];
+  S.quiz=S.quiz||0;const draw=()=>{const i=S.quiz,done=i>=Q.length;
+   $('#sb').innerHTML=`<div class="mapPic">${townSVG()}</div>${done?'<div class="panel txt">✅ You got them all!</div>':`<div class="panel"><div class="txt">${Q[i].q} <button class="ear" data-say="${esc(Q[i].q)}">👂</button></div><div class="choice">${Q[i].o.map((o,k)=>`<button class="opt" data-o="${k}">${o}</button>`).join('')}</div><div class="msg" id="msg"></div></div>`}${nav(done)}`;wireNav();
+   if(done)return;say(Q[i].q);$$('[data-o]').forEach(b=>b.onclick=()=>{ac();if(+b.dataset.o===Q[i].a){sfx('yay');coinAt(b,3);S.quiz++;save();msg('Yes!',true);later(draw,700)}else{sfx('boing');msg('Not quite. Look at the map again.')}})};draw()}];
+
+/* ================= 2. COMPASS ROSE ================= */
+const SPOT={N:[50,10],E:[90,50],S:[50,90],W:[10,50]};
+const P1=[
+ ()=>{head('Build a compass rose! 🧭','North is at the top. South is at the bottom. East is on the right. West is on the left. Tap a letter, then tap where it goes.');S.rose=S.rose||{};let sel=null;
+  const draw=()=>{const all=Object.keys(SPOT).every(k=>S.rose[k]);
+   $('#sb').innerHTML=`<div class="panel"><div class="rose"><div class="c">✴️</div>${Object.entries(SPOT).map(([k,[x,y]])=>`<button class="slot ${S.rose[k]?'ok':''}" data-s="${k}" style="left:${x}%;top:${y}%">${S.rose[k]?k:''}</button>`).join('')}</div>
+    <div class="letters">${['E','N','W','S'].map(l=>`<button class="letter ${S.rose[l]?'used':''} ${sel===l?'sel':''}" data-l="${l}">${l}</button>`).join('')}</div>
+    <div class="hint">🧇 Never Eat Soggy Waffles: N, E, S, W going around!</div><div class="msg" id="msg"></div></div>${nav(all)}`;wireNav();
+   $$('[data-l]').forEach(b=>b.onclick=()=>{ac();sfx('pop');sel=b.dataset.l;say({N:'North',E:'East',S:'South',W:'West'}[sel]);draw()});
+   $$('[data-s]').forEach(b=>b.onclick=()=>{ac();const k=b.dataset.s;if(!sel){say('Tap a letter first.');return}
+    if(sel===k){S.rose[k]=1;save();sfx('yay');coinAt(b,3);sel=null;draw();if(Object.keys(SPOT).every(q=>S.rose[q]))say('You built the compass rose! Never Eat Soggy Waffles!')}
+    else{sfx('boing');msg({N:'North goes at the top.',S:'South goes at the bottom.',E:'East goes on the right.',W:'West goes on the left.'}[sel])}})};
+  draw();say('Tap a letter, then tap where it goes. North is at the top!')},
+ ()=>{head('Which way is the fox going? 🦊','Look at the arrow. Which direction is the fox walking?');
+  const Q=[['N','⬆️'],['E','➡️'],['S','⬇️'],['W','⬅️'],['E','➡️'],['N','⬆️']];S.wq=S.wq||0;const NM={N:'North',E:'East',S:'South',W:'West'};
+  const draw=()=>{const i=S.wq,done=i>=Q.length;
+   $('#sb').innerHTML=done?`<div class="panel txt">✅ Compass champ!</div>${nav(true)}`:`<div class="panel"><div style="font-size:110px">🦊${Q[i][1]}</div><div class="txt">The fox walks this way. (North is up.)</div><div class="choice">${['N','E','S','W'].map(k=>`<button class="opt" data-o="${k}">${NM[k]}</button>`).join('')}</div><div class="msg" id="msg"></div></div>${nav(false)}`;wireNav();
+   if(done)return;$$('[data-o]').forEach(b=>b.onclick=()=>{ac();if(b.dataset.o===Q[i][0]){sfx('yay');coinAt(b,2);S.wq++;save();msg(NM[Q[i][0]]+'!',true);later(draw,600)}else{sfx('boing');msg('Look at the compass. North is up, east is right.')}})};
+  draw();say('Which direction is the fox walking? North is up.')}];
+
+/* ================= 3. MY MAP TOUR (Noah's real map) ================= */
+const SPOTS=[
+ {k:'title',x:52,y:8,n:'Title',s:'Your title says My Neighborhood. It tells what your map shows!'},
+ {k:'compass',x:91,y:11,n:'Compass rose',s:'Your compass rose has all four directions. N, S, E, and W. Great job!'},
+ {k:'key',x:11,y:36,n:'Map key',s:'Your map key shows pavilion, field, house, rocks, school, and my home.'},
+ {k:'home',x:46,y:41,n:'My home',s:'This star is your home! Your key says the star means my home.'},
+ {k:'houses',x:21,y:33,n:'Houses',s:'Blue squares are houses. Your neighbors live there.'},
+ {k:'road',x:50,y:52,n:'Road',s:'This dashed line is a road. Roads help us get places.'},
+ {k:'field',x:40,y:75,n:'Field',s:'The big green field. A great place to play!'},
+ {k:'pav',x:65,y:82,n:'Pavilion',s:'The yellow pavilion is in the field. It has a roof for shade.'},
+ {k:'rocks',x:87,y:86,n:'Rocks',s:'Orange is for rocks. Fun to climb!'},
+ {k:'school',x:7,y:86,n:'School',s:'The red rectangle is the school.'}];
+const P2=[
+ ()=>{head('Your map tour! ⭐','This is the map YOU made! Tap every glowing circle.');const W=S.tour=S.tour||{};
+  const draw=()=>{const n=SPOTS.filter(p=>W[p.k]).length,all=n===SPOTS.length;
+   $('#sb').innerHTML=`<div class="mapPic"><img src="img/noah-map.jpg" alt="Noah's neighborhood map">${SPOTS.map((p,i)=>`<button class="hs ${W[p.k]?'seen':''}" data-p="${i}" style="left:${p.x}%;top:${p.y}%">${W[p.k]?'✓':'?'}</button>`).join('')}</div>
+   <div class="panel txt" id="pinfo">${all?'✅ You toured your whole map!':`Found ${n} of ${SPOTS.length}. Tap the glowing circles!`}</div>${nav(all)}`;wireNav();
+   $$('[data-p]').forEach(b=>b.onclick=()=>{ac();const p=SPOTS[+b.dataset.p],first=!W[p.k];W[p.k]=1;save();sfx('pop');say(p.s);if(first)coinAt(b,2);draw();$('#pinfo').innerHTML=`<b>${p.n}:</b> ${p.s}`;if(SPOTS.every(q=>W[q.k]))enableNext()})};
+  draw();say('This is the map you made! Tap every glowing circle to take a tour.')},
+ ()=>{head('Find it on your map! 🔎','Tap the place on your map.');
+  const Q=[{k:'home',q:'Where is YOUR home? Tap it!'},{k:'compass',q:'Where is the compass rose? Tap it!'},{k:'key',q:'Where is the map key? Tap it!'},{k:'rocks',q:'Where are the rocks? Tap them!'}];S.find=S.find||0;
+  const draw=()=>{const i=S.find,done=i>=Q.length;
+   $('#sb').innerHTML=`${done?'<div class="panel txt">✅ You know your map!</div>':`<div class="panel txt">${Q[i].q}</div>`}<div class="mapPic"><img src="img/noah-map.jpg" alt="Noah's map">${done?'':SPOTS.map((p,k)=>`<button class="hs hit" data-p="${k}" style="left:${p.x}%;top:${p.y}%"></button>`).join('')}</div><div class="msg" id="msg"></div>${nav(done)}`;wireNav();
+   if(done)return;say(Q[i].q);$$('[data-p]').forEach(b=>b.onclick=()=>{ac();const p=SPOTS[+b.dataset.p];if(p.k===Q[i].k){sfx('yay');b.classList.add('show');coinAt(b,3);S.find++;save();msg('You found it!',true);later(draw,800)}else{sfx('boing');msg('That is the '+p.n.toLowerCase()+'. Try again!')}})};draw()}];
+
+/* ================= 4. WHICH WAY? (directions on Noah's map) ================= */
+const NM={N:'north',S:'south',E:'east',W:'west'};
+const DQ=[{q:'Your home ⭐ is ___ of the big field.',a:'N',why:'Your home is above the field. Up is north!'},
+ {q:'The rocks are ___ of the big field.',a:'E',why:'The rocks are on the right side. Right is east!'},
+ {q:'The school is ___ of the big field.',a:'W',why:'The school is on the left side. Left is west!'},
+ {q:'The big field is ___ of the houses.',a:'S',why:'The field is below the houses. Down is south!'},
+ {q:'To go from your home to the rocks, you go south and then ___.',a:'E',why:'The rocks are to the right of your home. That is east!'}];
+const P3=[()=>{head('Which way? ⬆️','Look at your map and your compass rose. Fill in the direction.');S.dq=S.dq||0;
+ const draw=()=>{const i=S.dq,done=i>=DQ.length;
+  $('#sb').innerHTML=`<div class="mapPic" style="max-width:460px"><img src="img/noah-map.jpg" alt="Noah's map"></div>${done?'<div class="panel txt">✅ You can find your way around your neighborhood!</div>':`<div class="panel"><div class="txt">${DQ[i].q.replace('___','<b style="color:#2a9df4">_____</b>')} <button class="ear" data-say="${esc(DQ[i].q.replace('___','blank'))}">👂</button></div><div class="choice">${['N','E','S','W'].map(k=>`<button class="opt" data-o="${k}">${NM[k]}</button>`).join('')}</div><div class="msg" id="msg"></div></div>`}${nav(done)}`;wireNav();
+  if(done)return;say(DQ[i].q.replace('___','blank'));$$('[data-o]').forEach(b=>b.onclick=()=>{ac();if(b.dataset.o===DQ[i].a){sfx('yay');coinAt(b,3);S.dq++;save();msg(DQ[i].why,true);later(draw,2600)}else{sfx('boing');msg('Look at the compass rose on your map. North is up, south is down, east is right, west is left.')}})};draw()}];
+
+/* ================= 5. BUILD A MAP ================= */
+const STK={home:['⭐','my home'],house:['🏠','house'],road:['🛣️','road'],tree:['🌳','tree'],pond:['💧','pond'],school:['🏫','school'],store:['🏪','store'],park:['⛲','park'],rocks:['🪨','rocks'],field:['🟩','field']};
+const SPELL={neighborhood:['neighborhood','neighbor','naborhood','nayborhood','neighbourhood','neiborhood','neighbrhood','nieghborhood','neihborhood','neighborhod','neighberhood']};
+function gridHTML(g,click){return `<div class="grid">${g.map((v,i)=>`<${click?'button':'div'} class="cell ${v==='road'?'road':''}" data-c="${i}">${v&&v!=='road'?STK[v][0]:''}</${click?'button':'div'}>`).join('')}</div>`}
+const used=()=>[...new Set((S.grid||[]).filter(Boolean))];
+function titleIssue(t){t=t.trim();const w=t.split(/\s+/);if(w.length<2)return 'Write a title with 2 or more words, like My Neighborhood.';
+ const low=t.toLowerCase();if(w.some(x=>{const y=x.toLowerCase().replace(/[^a-z]/g,'').replace(/s$/,'');return /^(nei|nie|nab|nay)/.test(y)&&y!=='neighborhood'&&y!=='neighbor'}))return 'Check how you spelled neighborhood: n e i g h b o r h o o d.';
+ if(!/(neighborhood|street|town|farm|road|lane|city|home|map)/.test(low))return 'Tell what your map shows. Use a word like neighborhood.';
+ if(w.some(x=>/^[a-z]/.test(x)&&!['of','the','a','and','in','on'].includes(x.toLowerCase())))return 'Titles use capital letters to start the big words.';
+ return ''}
+const P4=[
+ ()=>{head('Build a neighborhood! 🧱','Tap a sticker, then tap the map to put it there. Put your home star, some houses, and a road. Add other places too!');S.grid=S.grid||Array(30).fill('');let sel=S.sel||'home';
+  const draw=()=>{const u=used(),ok=u.includes('home')&&u.includes('house')&&u.includes('road')&&u.length>=4;
+   $('#sb').innerHTML=`<div class="stk">${Object.entries(STK).map(([k,v])=>`<button class="st ${sel===k?'sel':''}" data-k="${k}"><span class="e">${v[0]}</span>${v[1]}</button>`).join('')}<button class="st ${sel==='erase'?'sel':''}" data-k="erase"><span class="e">🧽</span>erase</button></div>
+    ${gridHTML(S.grid,true)}<div class="panel txt" style="font-size:20px">Need: ${u.includes('home')?'✅':'⬜'} my home ⭐ &nbsp; ${u.includes('house')?'✅':'⬜'} houses &nbsp; ${u.includes('road')?'✅':'⬜'} a road &nbsp; ${u.length>=4?'✅':'⬜'} 4 kinds of places</div>${nav(ok)}`;wireNav();
+   $$('[data-k]').forEach(b=>b.onclick=()=>{ac();sfx('pop');sel=b.dataset.k;S.sel=sel;say(sel==='erase'?'eraser':STK[sel][1]);draw()});
+   $$('[data-c]').forEach(b=>b.onclick=()=>{ac();const i=+b.dataset.c;if(sel==='erase')S.grid[i]='';else{if(sel==='home')S.grid=S.grid.map(v=>v==='home'?'':v);S.grid[i]=sel}save();sfx('click');draw()})};
+  draw();say('Tap a sticker, then tap the map to put it there. Put your home star, some houses, and a road!')},
+ ()=>{head('Make the map key! 🔑','A map key tells what each symbol means. Pick the right word for each symbol.');S.key=S.key||{};
+  const u=used();const draw=()=>{const all=u.every(k=>S.key[k]);const k=u.find(x=>!S.key[x]);
+   $('#sb').innerHTML=`${gridHTML(S.grid,false)}<div class="keyBox"><h4>Map Key</h4>${u.map(x=>`<div>${STK[x][0]} ${S.key[x]?STK[x][1]:'____'}</div>`).join('')}</div>
+    ${k?`<div class="panel"><div class="txt">What does ${STK[k][0]} mean?</div><div class="choice">${[k,...Object.keys(STK).filter(x=>x!==k).sort(()=>Math.random()-.5).slice(0,2)].sort().map(x=>`<button class="opt" data-o="${x}">${STK[x][1]}</button>`).join('')}</div><div class="msg" id="msg"></div></div>`:'<div class="panel txt">✅ Every symbol is in your key!</div>'}${nav(all)}`;wireNav();
+   $$('[data-o]').forEach(b=>b.onclick=()=>{ac();if(b.dataset.o===k){S.key[k]=1;save();sfx('yay');coinAt(b,2);draw();if(u.every(x=>S.key[x]))say('Every symbol on your map is in the key!')}else{sfx('boing');msg('Look at the picture again.')}})};
+  draw();say('A map key tells what each symbol means. Pick the right word for each one.')},
+ ()=>{head('Add a title and compass! 📜','Write a title that tells whose neighborhood it is. Then add the compass rose.');
+  const draw=()=>{const ok=!!S.titleOk;
+   $('#sb').innerHTML=`<div class="detail"><h3>📜 My map title</h3><div class="starters"><button class="starter" data-t="My Neighborhood">My Neighborhood</button><button class="starter" data-t="Noah's Neighborhood">Noah's Neighborhood</button></div>
+    <div class="line"><textarea id="tx" rows="1" autocapitalize="words" spellcheck="true" placeholder="Type your title">${esc(S.title||'')}</textarea></div><div class="msg ${ok?'ok':''}" id="msg">${ok?'✅ Great title!':''}</div><button class="big green" id="chk">✔ CHECK IT</button></div>${nav(ok)}`;wireNav();
+   const tx=$('#tx');tx.oninput=()=>{S.title=tx.value;S.titleOk=false;save()};
+   $$('[data-t]').forEach(b=>b.onclick=()=>{ac();tx.value=b.dataset.t;S.title=tx.value;S.titleOk=false;save()});
+   $('#chk').onclick=()=>{ac();const p=titleIssue(tx.value);if(p){sfx('boing');msg(p);return}S.title=tx.value.trim();S.titleOk=true;save();sfx('yay');coinAt($('#chk'),5);draw();say('Great title! '+S.title)}};
+  draw();say('Write a title that tells whose neighborhood it is.')},
+ ()=>{head('Your map! 🏘️','Look! Your map has a title, a compass rose, your home, and a map key.');
+  $('#sb').innerHTML=myMapHTML()+nav(true,'🏘️ DONE!');wireNav();say('Look at your map! It has a title, a compass rose, your home, and a map key. That is everything a map needs!')}];
+function myMapHTML(){const u=used();return `<div class="myMap"><h3>${esc(S.title||'My Neighborhood')}</h3><div class="mini">N<br>W ✴️ E<br>S</div>${gridHTML(S.grid||Array(30).fill(''),false)}<div class="keyBox"><h4>Map Key</h4>${u.map(x=>`<div>${STK[x][0]} ${STK[x][1]}</div>`).join('')}</div></div>`}
+
+/* ================= 6. MAP CHECK (Noah's paper map vs rubric) ================= */
+function checkList(id,items){const P=S.paper=S.paper||{};P[id]=P[id]||[];
+ return {get html(){return items.map((t,i)=>`<div class="check"><span class="s">${P[id][i]?'✅':'⬜'}</span><span class="t">${t}</span><button class="big ${P[id][i]?'gray':'green'}" data-ck="${i}">${P[id][i]?'UNDO':'YES!'}</button></div>`).join('')},
+  all:()=>items.every((_,i)=>P[id][i]),wire:redraw=>$$('[data-ck]').forEach(b=>b.onclick=()=>{ac();const i=+b.dataset.ck;P[id][i]=!P[id][i];save();if(P[id][i]){sfx('coin');burst(b.getBoundingClientRect().x+40,b.getBoundingClientRect().y,['✏️','⭐'],6)}else sfx('pop');redraw()})}}
+const P5=[
+ ()=>{head('Check your map! ✅','Look at your paper map. Does it have each part? Tap yes for each one.');
+  const c=checkList('rub',['📜 A title that tells it is MY neighborhood','🧭 A compass rose with N, S, E, and W','⭐ My home, next to other places','🔑 A map key with a symbol for every kind of thing on my map','🔤 Words spelled right, with capital letters']);
+  const draw=()=>{$('#sb').innerHTML=`<div class="mapPic" style="max-width:460px"><img src="img/noah-map.jpg" alt="Noah's map"></div>${c.html}${nav(c.all())}`;wireNav();c.wire(draw)};
+  draw();say('Look at your paper map. Does it have each part? Tap yes for each one.')},
+ ()=>{head('Make it even better! 🌟','Finn found two ways to make your map even better.');
+  const c=checkList('fix',['🛣️ The dashed lines are roads, but the key has no road. Add "road" to the key: draw a short dashed line and write road.','📜 Make the title tell WHOSE neighborhood, like "Noah\'s Neighborhood". (This one is up to you!)']);
+  const draw=()=>{$('#sb').innerHTML=`<div class="panel"><div style="font-size:80px">🦊💡</div><div class="txt">Your map is great! Finn has <b>2 tips</b> to make it even better. Tap YES when you do one.</div></div>${c.html}
+   <div class="hint" style="color:#fff">The key must show every kind of thing on the map to get all the points.</div>${nav(!!S.paper.fix[0])}`;wireNav();c.wire(draw)};
+  draw();say('Your map is great! Tip one: the dashed lines are roads, but your key does not show roads. Add road to your key. Tip two: you could make your title say whose neighborhood it is.')},
+ ()=>{head('Turn it in! 📤','Take a clear picture of your map and put it in the drop box on page 4 of the lesson.');
+  const c=checkList('turn',['I put my map flat in good light','I took a clear picture of the whole map','I uploaded it to the drop box on page 4']);
+  const draw=()=>{$('#sb').innerHTML=`<div class="panel"><div style="font-size:80px">📸📤</div><div class="txt">Ask Mom or Dad to help!</div></div>${c.html}${nav(c.all())}`;wireNav();c.wire(draw)};
+  draw();say('Put your map flat in good light. Take a clear picture. Then upload it to the drop box on page 4 of the lesson. Ask Mom or Dad to help!')}];
+
+/* ================= 7. MAP SHOW ================= */
+function rubricRows(){const P=S.paper||{},r=(P.rub||[]);return [
+ {t:'Map: my home with other places around it',ok:!!r[2],go:5},
+ {t:'Title: tells it is my neighborhood',ok:!!r[0],go:5},
+ {t:'Compass rose: N, S, E, W all labeled',ok:!!r[1],go:5},
+ {t:'Map key: a symbol for every feature (add road!)',ok:!!r[3]&&!!(P.fix||[])[0],go:5},
+ {t:'Spelling and capitals are correct',ok:!!r[4],go:5}]}
+const P6=[()=>{head('Map Show! 🏆','Here is your map! Check the rubric.');const rows=rubricRows(),all=rows.every(x=>x.ok);
+ $('#sb').innerHTML=`<div class="ttl" style="font-size:clamp(40px,9vw,76px)">MAP SHOW! 🏆</div>
+  <h2 style="color:#fff;text-shadow:0 3px 0 #2c6a35">✅ Rubric check (20 points)</h2>${rows.map(x=>`<div class="check"><span class="s">${x.ok?'✅':'⬜'}</span><span class="t">${x.t}</span>${x.ok?'':`<button class="big pink" data-g="${x.go}">Fix it</button>`}</div>`).join('')}
+  <h2 style="color:#fff;text-shadow:0 3px 0 #2c6a35">🗺️ My real map</h2><div class="mapPic"><img src="img/noah-map.jpg" alt="Noah's map"></div>
+  ${S.done[4]?`<h2 style="color:#fff;text-shadow:0 3px 0 #2c6a35">🧱 My game map</h2>${myMapHTML()}`:''}
+  <button class="big gold" id="printBtn">🖨️ PRINT MY MAP</button>
+  <div class="navrow"><button class="big gray" id="bk">◀ BACK</button>${all&&!S.done[6]?'<button class="big green pulse" id="nx">🏆 ALL DONE!</button>':''}</div>`;
+ $('#bk').onclick=()=>{ac();show('map')};if($('#nx'))$('#nx').onclick=()=>{ac();next()};
+ $$('[data-g]').forEach(b=>b.onclick=()=>{ac();goStage(+b.dataset.g)});
+ $('#printBtn').onclick=()=>{ac();$('#printArea').innerHTML=`<h1>Finding Places Portfolio: My Neighborhood Map</h1><img src="img/noah-map.jpg">`;setTimeout(()=>window.print(),400)};
+ say(all?'Your map is ready for the Map Show! Tap all done!':'Almost there! Tap fix it on the boxes without a check.')}];
+
+const PAGES=[P0,P1,P2,P3,P4,P5,P6];
+/* ---------- grown-ups menu ---------- */
+(()=>{const NAME="Map Maker",b=document.getElementById('reset');b.title='Grown-ups';
+ const st=document.createElement('style');st.textContent="#reset{width:56px!important;height:56px!important;font-size:28px!important;background:rgba(255,255,255,.85)!important;box-shadow:0 4px 0 rgba(0,0,0,.15)}#gm{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}#gm.on{display:flex}#gm .gb{background:#fff;border-radius:30px;padding:22px;max-width:480px;width:100%;text-align:center;color:#222;box-shadow:0 10px 0 rgba(0,0,0,.2);max-height:92vh;overflow:auto}#gm h2{margin:0 0 6px;font-size:30px}#gm p,#gm li{font-size:19px;margin:6px 0;line-height:1.35;text-align:left}#gm button{display:block;width:100%;margin:10px 0;padding:16px;border-radius:20px;font-family:inherit;font-size:22px;font-weight:700;border:4px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.18);cursor:pointer}#gm .a{background:#2a9df4;color:#fff}#gm .r{background:#ff5a4f;color:#fff}#gm .c{background:#eee;color:#333}#gm small{color:#777;font-size:15px}";document.head.appendChild(st);
+ const m=document.createElement('div');m.id='gm';document.body.appendChild(m);
+ const fresh=()=>{try{sessionStorage.clear()}catch(_){}location.replace(location.pathname+'?v='+Date.now())};
+ const main=()=>{m.innerHTML='<div class="gb"><h2>⚙️ Grown-ups</h2><p style="text-align:center">'+NAME+'</p><button class="a" data-g="sup">📋 Coach guide</button><button class="a" data-g="new">🔄 Get the newest version</button><button class="r" data-g="reset">🗑️ Start over (erase progress)</button><button class="c" data-g="close">✖ Close</button><small>Version: '+(window.GAMEVER||'')+'</small></div>'};
+ const sup=()=>{m.innerHTML='<div class="gb"><h2>📋 Coach guide</h2><p>Social Studies 1A Unit 3 Lesson 11: Finding Places Portfolio.</p><ul><li>The rubric (20 pts): Map (home with other features), Title, Compass rose, Map key, Spelling and capitals.</li><li>Noah\'s paper map already has a title, compass rose with N, S, E, W, his home star and a key.</li><li>To get full points on the key: the dashed roads are not in the key yet. Add a road symbol.</li><li>Optional: a more descriptive title, like Noah\'s Neighborhood.</li><li>Upload a clear photo to the drop box on page 4.</li></ul><button class="c" data-g="main">◀ Back</button></div>'};
+ const ask=()=>{m.innerHTML='<div class="gb"><h2>Start over?</h2><p>This erases all coins, drawings, and writing in '+NAME+'. It cannot be undone.</p><button class="r" data-g="yes">Yes, start over</button><button class="c" data-g="main">No, go back</button></div>'};
+ b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();main();m.classList.add('on')});
+ m.addEventListener('click',e=>{const g=e.target.closest('[data-g]');if(!g){if(e.target===m)m.classList.remove('on');return}const k=g.dataset.g;
+  if(k==='close')m.classList.remove('on');else if(k==='new')fresh();else if(k==='reset')ask();else if(k==='main')main();else if(k==='sup')sup();
+  else if(k==='yes'){try{localStorage.removeItem(KEY)}catch(_){}fresh()}})})();
+hud();
+const VER='2026-12-16a';window.GAMEVER=VER;
+$('#verTag').textContent='Version '+VER;
+function checkUpdate(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
+ if(m&&m[1]!==VER){let tried=null;try{tried=sessionStorage.getItem('mmReload')}catch(_){}if(tried===m[1])return;try{sessionStorage.setItem('mmReload',m[1])}catch(_){}location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{})}
+checkUpdate();
+addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+
+</script>
+</body>
+</html>
