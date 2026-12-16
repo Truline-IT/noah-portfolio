@@ -155,6 +155,20 @@ html,body{background:linear-gradient(#e9fbd8,#b6ebb0 45%,#4fb36a)}
 .myMap{background:#fff;border-radius:24px;padding:10px;box-shadow:0 8px 0 var(--sh);max-width:640px;margin:8px auto;position:relative}
 .myMap h3{margin:4px 0;font-size:clamp(24px,5vw,34px)}
 .myMap .mini{position:absolute;top:8px;right:12px;font-size:16px;font-weight:700;line-height:1;text-align:center}
+.demo .now .dw{stroke-dasharray:1;stroke-dashoffset:1;animation:dw 1.6s ease forwards}
+.demo .now .tw{opacity:0;animation:tw .8s 1.2s forwards}
+@keyframes dw{to{stroke-dashoffset:0}}@keyframes tw{to{opacity:1}}
+.pad{background:#fff;border-radius:28px;padding:10px;box-shadow:0 9px 0 var(--sh)}
+.pad canvas{width:100%;aspect-ratio:4/3;border:4px dashed #b5dfb0;border-radius:18px;touch-action:none;display:block;background:#fff}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px}
+.pc{width:46px;height:46px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #ccc}.pc.sel{box-shadow:0 0 0 5px #1d3b22}
+.pb{min-width:52px;height:52px;border-radius:16px;background:#f3f0fa;font-size:26px;font-weight:700;padding:0 8px;box-shadow:0 4px 0 var(--sh)}.pb.sel{background:#ffd84a}
+.guide{position:absolute;pointer-events:none}.guide svg{width:100%;height:100%;display:block}
+.guide line,.guide rect,.guide ellipse{stroke:#ff8a00!important;stroke-width:3!important;stroke-dasharray:3 6!important;stroke-linecap:round;fill:none}
+.guide text{fill:#ffb36b!important;opacity:.75}.guide g[opacity]{opacity:.35}.guide g[opacity] rect{stroke:none!important;stroke-dasharray:none}
+.meter{position:relative;height:40px;background:#fff;border-radius:20px;margin:10px auto;max-width:560px;overflow:hidden;box-shadow:0 5px 0 var(--sh)}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffd84a,#2ecc71);transition:width .4s}
+.meter span{position:relative;font-size:20px;font-weight:700;line-height:40px}
 @media print{
  body{background:#fff;overflow:visible;height:auto}
  body>*:not(#printArea){display:none!important}
@@ -196,8 +210,8 @@ html,body{background:linear-gradient(#e9fbd8,#b6ebb0 45%,#4fb36a)}
 <script>
 const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];const rnd=n=>Math.floor(Math.random()*n);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const KEY='mapMaker_noah_v1';
-const FRESH=()=>({coins:0,done:[0,0,0,0,0,0,0],pg:[0,0,0,0,0,0,0],mk:0,muted:false,paper:{}});
+const KEY='mapMaker_noah_v2';
+const FRESH=()=>({coins:0,done:[0,0,0,0,0,0,0,0],pg:[0,0,0,0,0,0,0,0],mk:0,muted:false,paper:{},draw:{}});
 let S;try{S=Object.assign(FRESH(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=FRESH()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -232,9 +246,10 @@ $('#playBtn').onclick=()=>{ac();sfx('yay');say("Hi! I'm Finn the Fox, the map ex
 const LOTS=[
  {n:'Parts of a Map',i:'🗺️',b:'📜'},
  {n:'Compass Rose',i:'🧭',b:'🧭'},
+ {n:'Plan My Map',i:'🧱',b:'🏘️'},
+ {n:'Draw My Map',i:'✏️',b:'🖍️'},
  {n:'My Map Tour',i:'⭐',b:'🏡'},
  {n:'Which Way?',i:'⬆️',b:'🎯'},
- {n:'Build a Map',i:'🧱',b:'🏘️'},
  {n:'Map Check',i:'✅',b:'📋'},
  {n:'Map Show',i:'🏆',b:'🏆'}];
 const open=i=>i===0||S.done[i-1]||S.done[i];
@@ -248,14 +263,14 @@ const MK=[
  {ic:'🎡',n:'Fun park',cost:25,line:'A fun park! Wheee!'},
  {ic:'🎆',n:'Fireworks',cost:30,line:'Fireworks over the neighborhood!'}];
 function mapInit(){hud();const cur=S.done.indexOf(0);
- $('#hall').innerHTML=`<div class="lots">${LOTS.map((l,i)=>`<button class="lot ${open(i)?'':'lock'} ${S.done[i]?'done':''} ${i===cur?'cur':''} ${i===6?'final':''}" data-i="${i}"><span class="num">${i+1}</span><span class="i">${S.done[i]?l.b:open(i)?l.i:'🔒'}</span><span>${l.n}</span>${S.done[i]?'<span class="flag">⭐</span>':''}${i===cur?'<span class="pal">🦊</span>':''}</button>`).join('')}</div>
+ $('#hall').innerHTML=`<div class="lots">${LOTS.map((l,i)=>`<button class="lot ${open(i)?'':'lock'} ${S.done[i]?'done':''} ${i===cur?'cur':''} ${i===7?'final':''}" data-i="${i}"><span class="num">${i+1}</span><span class="i">${S.done[i]?l.b:open(i)?l.i:'🔒'}</span><span>${l.n}</span>${S.done[i]?'<span class="flag">⭐</span>':''}${i===cur?'<span class="pal">🦊</span>':''}</button>`).join('')}</div>
   <div class="shelf">${MK.map((m,i)=>`<button class="deco ${i<S.mk?'on':''} ${i===S.mk?'next':''}" data-d="${i}">${m.ic}</button>`).join('')}</div>`;
  $$('.lot').forEach(b=>b.onclick=()=>{ac();const i=+b.dataset.i;if(!open(i)){sfx('boing');b.classList.add('wig');setTimeout(()=>b.classList.remove('wig'),900);say(`That spot is locked. Finish number ${cur+1} first, ${LOTS[cur].n}!`);return}
   sfx('pop');burst(b.getBoundingClientRect().x+b.offsetWidth/2,b.getBoundingClientRect().y+b.offsetHeight/2,['🧭','✨','⭐'],8);setTimeout(()=>goStage(i),400)});
  $$('.deco').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;if(i<S.mk){ac();sfx('build');say(MK[i].line);b.classList.remove('buzz');void b.offsetWidth;b.classList.add('buzz')}});
  const k=mkDraw();let line;
  if(k&&k.can)line=`You have ${S.coins} coins! Tap BUY IT to add a ${k.m.n.toLowerCase()} to the town!`;
- else if(cur<0)line='You did it all! Tap number 7, the Map Show, any time.';
+ else if(cur<0)line='You did it all! Tap number 8, the Map Show, any time.';
  else if(cur===0&&S.coins===0)line='Tap number 1, the glowing spot, to start. Earn coins to build a town!';
  else line=`Tap number ${cur+1}, ${LOTS[cur].n}!`;
  $('#mapAsk').textContent=cur<0?'All done! 🎉':`Tap number ${cur+1}!`;$('#mapEar').onclick=()=>say(line);later(()=>say(line),300)}
@@ -280,7 +295,7 @@ function wireNav(){$('#bk').onclick=()=>{ac();sfx('pop');back()};$('#nx').onclic
 const enableNext=()=>{const n=$('#nx');if(n){n.disabled=false;n.classList.add('pulse')}};
 const msg=(t,ok)=>{const m=$('#msg');if(m){m.className='msg '+(ok?'ok':'bad');m.textContent=t}say(t)};
 
-const FIN=['You know the parts of a map!','You are a compass champ!','What a great map you made!','You found your way!','You built a whole neighborhood!','Your map is checked!','Your map is in the Map Show!'];
+const FIN=['You know the parts of a map!','You are a compass champ!','Your map plan is ready!','You drew your whole map!','What a great map you made!','You found your way!','Your map is checked!','Your map is in the Map Show!'];
 
 /* ================= 1. PARTS OF A MAP ================= */
 /* our own little town map: title, compass, legend, symbols */
@@ -376,7 +391,7 @@ function titleIssue(t){t=t.trim();const w=t.split(/\s+/);if(w.length<2)return 'W
  if(w.some(x=>/^[a-z]/.test(x)&&!['of','the','a','and','in','on'].includes(x.toLowerCase())))return 'Titles use capital letters to start the big words.';
  return ''}
 const P4=[
- ()=>{head('Build a neighborhood! 🧱','Tap a sticker, then tap the map to put it there. Put your home star, some houses, and a road. Add other places too!');S.grid=S.grid||Array(30).fill('');let sel=S.sel||'home';
+ ()=>{head('Plan your map! 🧱','Plan your neighborhood first. Tap a sticker, then tap the map to put it there. Put your home star, some houses, and a road. Add the other places near you!');S.grid=S.grid||Array(30).fill('');let sel=S.sel||'home';
   const draw=()=>{const u=used(),ok=u.includes('home')&&u.includes('house')&&u.includes('road')&&u.length>=4;
    $('#sb').innerHTML=`<div class="stk">${Object.entries(STK).map(([k,v])=>`<button class="st ${sel===k?'sel':''}" data-k="${k}"><span class="e">${v[0]}</span>${v[1]}</button>`).join('')}<button class="st ${sel==='erase'?'sel':''}" data-k="erase"><span class="e">🧽</span>erase</button></div>
     ${gridHTML(S.grid,true)}<div class="panel txt" style="font-size:20px">Need: ${u.includes('home')?'✅':'⬜'} my home ⭐ &nbsp; ${u.includes('house')?'✅':'⬜'} houses &nbsp; ${u.includes('road')?'✅':'⬜'} a road &nbsp; ${u.length>=4?'✅':'⬜'} 4 kinds of places</div>${nav(ok)}`;wireNav();
@@ -397,9 +412,119 @@ const P4=[
    $$('[data-t]').forEach(b=>b.onclick=()=>{ac();tx.value=b.dataset.t;S.title=tx.value;S.titleOk=false;save()});
    $('#chk').onclick=()=>{ac();const p=titleIssue(tx.value);if(p){sfx('boing');msg(p);return}S.title=tx.value.trim();S.titleOk=true;save();sfx('yay');coinAt($('#chk'),5);draw();say('Great title! '+S.title)}};
   draw();say('Write a title that tells whose neighborhood it is.')},
- ()=>{head('Your map! 🏘️','Look! Your map has a title, a compass rose, your home, and a map key.');
-  $('#sb').innerHTML=myMapHTML()+nav(true,'🏘️ DONE!');wireNav();say('Look at your map! It has a title, a compass rose, your home, and a map key. That is everything a map needs!')}];
+ ()=>{head('Your plan! 🏘️','Your plan has a title, a compass rose, your home, and a map key. Next, you will draw it!');
+  $('#sb').innerHTML=myMapHTML()+nav(true,'🏘️ DONE!');wireNav();say('Your plan is ready! It has a title, a compass rose, your home, and a map key. Next, you will draw it for real!')}];
 function myMapHTML(){const u=used();return `<div class="myMap"><h3>${esc(S.title||'My Neighborhood')}</h3><div class="mini">N<br>W ✴️ E<br>S</div>${gridHTML(S.grid||Array(30).fill(''),false)}<div class="keyBox"><h4>Map Key</h4>${u.map(x=>`<div>${STK[x][0]} ${STK[x][1]}</div>`).join('')}</div></div>`}
+
+/* ================= 4. DRAW MY MAP (step by step) ================= */
+const PCOL=['#222','#e0457b','#ff8a00','#ffd84a','#2ecc71','#2a9df4','#8e5cff','#8a5a00','#999'];
+function drawPad(el,key,stamps,onDraw){el.innerHTML=`<div class="pad"><div class="ptools">${PCOL.map((c,i)=>`<button class="pc ${i===0?'sel':''}" data-c="${c}" style="background:${c}"></button>`).join('')}<button class="pb" data-s="5">•</button><button class="pb sel" data-s="12">●</button><button class="pb" data-s="24">⬤</button><button class="pb" data-t="undo">↩️</button><button class="pb" data-t="clear">🗑️</button></div>
+ <div class="ptools">${stamps.map(s=>`<button class="pb" data-st="${s}">${s}</button>`).join('')}</div><canvas width="800" height="600"></canvas><div class="hint" style="text-align:center">Draw with your finger. Tap a picture button, then tap the paper to stamp it.</div></div>`;
+ const c=el.querySelector('canvas'),g=c.getContext('2d');let col='#222',sz=12,stamp=null,drawing=false,last=null,hist=[];
+ const blank=()=>{g.fillStyle='#fff';g.fillRect(0,0,800,600)};blank();
+ if(S.draw[key]){const im=new Image();im.onload=()=>g.drawImage(im,0,0,800,600);im.src=S.draw[key]}
+ const store=()=>{S.draw[key]=c.toDataURL('image/jpeg',.6);save();onDraw&&onDraw()};
+ const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*600/r.height]};
+ const snap=()=>{hist.push(g.getImageData(0,0,800,600));if(hist.length>12)hist.shift()};
+ el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c;stamp=null;el.querySelectorAll('.pc,.pb').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});
+ el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sz=+b.dataset.s;stamp=null;el.querySelectorAll('[data-s],[data-st]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')});
+ el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{stamp=b.dataset.st;el.querySelectorAll('[data-s],[data-st]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sfx('pop')});
+ el.querySelector('[data-t="undo"]').onclick=()=>{if(hist.length){g.putImageData(hist.pop(),0,0);store()}};
+ el.querySelector('[data-t="clear"]').onclick=()=>{snap();blank();delete S.draw[key];save();onDraw&&onDraw()};
+ c.addEventListener('pointerdown',e=>{e.preventDefault();ac();snap();const [x,y]=pos(e);if(stamp){g.font='90px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(stamp,x,y);sfx('pop');store();return}
+  drawing=true;last=[x,y];g.fillStyle=col;g.beginPath();g.arc(x,y,sz/2,0,6.29);g.fill();c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);g.strokeStyle=col;g.lineWidth=sz;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(...last);g.lineTo(x,y);g.stroke();last=[x,y]});
+ const end=()=>{if(drawing){drawing=false;store()}};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('pointerleave',end)}
+
+
+const HOW={home:'a square house with a ⭐ star on it',house:'small squares or squares with a triangle roof',road:'two long lines with dashes down the middle',tree:'a circle on a little stick',pond:'a blue oval',school:'a big rectangle with a flag on top',store:'a rectangle with stripes on top',park:'a green square with a little bench',rocks:'a bunch of small bumpy circles',field:'a big green rectangle'};
+const COL={home:'any color you like',house:'one color for all houses',road:'gray or black',tree:'green and brown',pond:'blue',school:'red',store:'any color, but the same in the key',park:'green',rocks:'gray or orange',field:'green'};
+/* the example map is drawn in layers; each step adds one layer and animates it */
+function planList(){const u=used().filter(k=>k!=='home'&&k!=='road');return u.length?u:['house','tree']}
+function keyList(){const u=used();const all=['home','road',...planList()];return [...new Set(all.concat(u))]}
+/* each step = one layer of the map. The same shapes are used for Finn's demo,
+   the dotted guide on the drawing pad, and the check of Noah's tracing.
+   Coordinates are in a 400x300 box (the pad is 800x600, so x2). */
+const R=(x,y,w,h)=>{const p=[];for(let i=0;i<=w;i+=12){p.push([x+i,y],[x+i,y+h])}for(let j=0;j<=h;j+=12){p.push([x,y+j],[x+w,y+j])}return p};
+const LN=(x1,y1,x2,y2)=>{const n=Math.max(2,Math.round(Math.hypot(x2-x1,y2-y1)/12)),p=[];for(let i=0;i<=n;i++)p.push([x1+(x2-x1)*i/n,y1+(y2-y1)*i/n]);return p};
+const EL=(cx,cy,rx,ry)=>{const p=[];for(let a=0;a<6.28;a+=.35)p.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)]);return p};
+const sR=(x,y,w,h)=>`<rect class="dw" pathLength="1" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#333" stroke-width="3"/>`;
+const sL=(x1,y1,x2,y2)=>`<line class="dw" pathLength="1" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#333" stroke-width="3"/>`;
+const sE=(cx,cy,rx,ry)=>`<ellipse class="dw" pathLength="1" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#333" stroke-width="3"/>`;
+const sTx=(x,y,t,fs=15)=>`<text class="tw" x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#333">${t}</text>`;
+/* a shape for each kind of place, drawn at x,y */
+function shape(k,x,y){
+ if(k==='tree')return {s:sE(x+17,y+14,15,14)+sL(x+17,y+28,x+17,y+44),p:[...EL(x+17,y+14,15,14),...LN(x+17,y+28,x+17,y+44)],c:[x+3,y,28,28]};
+ if(k==='pond')return {s:sE(x+20,y+18,24,13),p:EL(x+20,y+18,24,13),c:[x,y+8,40,20]};
+ if(k==='rocks')return {s:sE(x+8,y+20,8,7)+sE(x+24,y+18,9,8)+sE(x+17,y+32,9,7),p:[...EL(x+8,y+20,8,7),...EL(x+24,y+18,9,8),...EL(x+17,y+32,9,7)],c:[x,y+12,32,26]};
+ if(k==='school')return {s:sR(x,y+8,42,32)+sL(x+21,y+8,x+21,y-6)+sL(x+21,y-6,x+31,y-2),p:[...R(x,y+8,42,32),...LN(x+21,y+8,x+21,y-6)],c:[x+2,y+10,38,28]};
+ if(k==='field'||k==='park')return {s:sR(x-4,y,46,40),p:R(x-4,y,46,40),c:[x,y+4,38,32]};
+ if(k==='store')return {s:sR(x,y+6,38,32)+sL(x,y+14,x+38,y+14),p:[...R(x,y+6,38,32)],c:[x+2,y+16,34,20]};
+ return {s:sR(x,y+4,32,32)+sL(x,y+4,x+16,y-8)+sL(x+16,y-8,x+32,y+4),p:[...R(x,y+4,32,32),...LN(x,y+4,x+16,y-8)],c:[x+2,y+6,28,28]}}
+const SLOTS=[[30,84],[84,84],[244,84],[300,84],[260,196],[330,226],[250,250]];
+function places(){const out=[];planList().forEach(k=>{out.push(k);if(k==='house')out.push('house')});return out.slice(0,SLOTS.length).map((k,i)=>({k,...shape(k,...SLOTS[i])}))}
+function keyRows(){const ks=keyList().slice(0,6),h=Math.min(18,84/ks.length);return ks.map((k,i)=>({k,y:212+i*h}))}
+function layer(k){
+ if(k==='border')return {s:sR(8,8,384,284),p:R(8,8,384,284)};
+ if(k==='title')return {s:sTx(200,40,esc(S.title||"Noah's Neighborhood"),22)+sL(95,48,305,48),p:LN(95,48,305,48),z:[[90,14,220,32,140]],hint:true};
+ if(k==='compass')return {s:sL(352,64,352,110)+sL(329,87,375,87)+sTx(352,58,'N')+sTx(352,127,'S')+sTx(388,92,'E')+sTx(316,92,'W'),p:[...LN(352,64,352,110),...LN(329,87,375,87)],z:[[343,44,18,18,25],[343,114,18,18,25],[379,78,18,18,25],[307,78,18,18,25]]};
+ if(k==='road')return {s:sL(8,140,392,140)+sL(8,166,392,166)+'<line class="tw" x1="8" y1="153" x2="392" y2="153" stroke="#333" stroke-width="2" stroke-dasharray="10 8"/>'+sL(200,166,200,292)+sL(226,166,226,292),p:[...LN(8,140,392,140),...LN(8,166,392,166),...LN(200,166,200,292),...LN(226,166,226,292)]};
+ if(k==='home')return {s:sR(150,86,42,42)+'<text class="tw" x="171" y="117" text-anchor="middle" font-size="24">⭐</text>',p:R(150,86,42,42),z:[[158,94,26,26,30]]};
+ if(k==='others'){const P=places();return {s:P.map(x=>x.s).join(''),p:P.flatMap(x=>x.p)}}
+ if(k==='key'){const rows=keyRows();return {s:sR(16,180,170,112)+sTx(101,198,'Map Key',13)+rows.map(r=>`<text class="tw" x="24" y="${r.y+6}" font-size="12">${STK[r.k][0]}</text><text class="tw" x="44" y="${r.y+5}" font-size="12" fill="#333">${STK[r.k][1]}</text>`).join(''),p:R(16,180,170,112),z:rows.map(r=>[22,r.y-8,150,Math.max(10,Math.min(16,84/rows.length)),20])}}
+ if(k==='color'){const P=places();return {s:`<g class="tw" opacity=".5">${P.map(x=>`<rect x="${x.c[0]}" y="${x.c[1]}" width="${x.c[2]}" height="${x.c[3]}" fill="${{tree:'#2ecc71',pond:'#2a9df4',rocks:'#ff8a00',school:'#e0457b',field:'#2ecc71',park:'#2ecc71',store:'#8e5cff'}[x.k]||'#2a9df4'}"/>`).join('')}<rect x="152" y="88" width="38" height="38" fill="#ffd84a"/></g>`,p:[],c:[[152,88,38,38],...P.map(x=>x.c)]}}}
+const LORDER=['border','title','compass','road','home','others','key','color'];
+function demoSVG(upto){const i=LORDER.indexOf(upto);return `<svg viewBox="0 0 400 300" font-family="Fredoka,sans-serif" class="demo"><rect width="400" height="300" fill="#fffdf6"/>${LORDER.slice(0,i).map(k=>layer(k).s).join('').replace(/class="(dw|tw)"/g,'')}<g class="now">${layer(upto).s}</g></svg>`}
+/* how much of the guide did he trace? */
+function traceScore(cv,k){const g=cv.getContext('2d'),d=g.getImageData(0,0,800,600).data,Ly=layer(k);
+ const ink=(x,y)=>{const i=(y*800+x)*4;return d[i]<200||d[i+1]<200||d[i+2]<200};
+ const colored=(x,y)=>{const i=(y*800+x)*4,a=d[i],b=d[i+1],c=d[i+2];return Math.max(a,b,c)-Math.min(a,b,c)>60};
+ const near=(px,py)=>{const X=Math.round(px*2),Y=Math.round(py*2);for(let dy=-24;dy<=24;dy+=4)for(let dx=-24;dx<=24;dx+=4){const x=X+dx,y=Y+dy;if(x>=0&&y>=0&&x<800&&y<600&&ink(x,y))return true}return false};
+ const count=(z,fn)=>{let n=0;for(let y=z[1]*2;y<(z[1]+z[3])*2;y+=2)for(let x=z[0]*2;x<(z[0]+z[2])*2;x+=2)if(fn(x,y))n++;return n};
+ const parts=[];if(Ly.p.length)parts.push(Ly.p.filter(([x,y])=>near(x,y)).length/Ly.p.length/.7);
+ (Ly.z||[]).forEach(z=>parts.push(count(z,ink)/z[4]));
+ (Ly.c||[]).forEach(c=>parts.push(count(c,colored)/(c[2]*c[3]*.25)));
+ return Math.min(1,parts.reduce((a,b)=>a+Math.min(1,b),0)/parts.length)}
+const DSTEP=[
+ {k:'border',t:'Get ready and draw a border',say:'Get a big paper, a pencil, and crayons. First, draw a line all the way around the edge of your paper. That is the border of your map.',tip:'📄 Big paper  ✏️ Pencil  🖍️ Crayons. Trace the orange dots all the way around the edge, like a picture frame.'},
+ {k:'title',t:'Write the title at the top',say:()=>`Write your title at the top, in big letters: ${S.title||"Noah's Neighborhood"}. Use capital letters to start the big words.`,tip:()=>`At the TOP, write <b>${esc(S.title||"Noah's Neighborhood")}</b> in big letters. Capital letters on the big words!`},
+ {k:'compass',t:'Draw the compass rose',say:'Draw the compass rose in a top corner. Draw a line down, and a line across, like a plus sign. Then write N at the top, S at the bottom, E on the right, and W on the left. Never Eat Soggy Waffles!',tip:'In a top corner: draw a <b>plus sign ➕</b>. Write <b>N</b> on top, <b>S</b> on the bottom, <b>E</b> on the right, <b>W</b> on the left.'},
+ {k:'road',t:'Draw the roads',say:'Now draw the roads. Draw two long lines next to each other, with little dashes in the middle. Roads go across your neighborhood.',tip:'Draw <b>two long lines</b> side by side. Add little <b>dashes</b> down the middle. Roads connect everything!'},
+ {k:'home',t:'Draw YOUR home',say:'Draw your home next to a road. Draw a square, then put a star on it. The star means my home.',tip:'Next to a road, draw a <b>square</b>. Put a <b>⭐ star</b> on it. That is YOUR home!'},
+ {k:'others',t:'Draw the other places',say:()=>`Now draw the other places in your neighborhood: ${planList().map(k=>STK[k][1]).join(', ')}. Draw each one near the place it really is.`,tip:'Draw each place from your plan. Put each one where it really is, next to the roads and your home.',list:()=>planList().map(k=>`${STK[k][0]} <b>${STK[k][1]}</b>: draw ${HOW[k]}`)},
+ {k:'key',t:'Make the map key',say:'Draw a box in a bottom corner and write Map Key. Then, for every kind of thing on your map, draw a tiny symbol and write its name. Do not forget the road and your home star!',tip:'In a bottom corner, draw a <b>box</b>. Write <b>Map Key</b>. For EVERY kind of thing on your map, draw a tiny symbol and write its name.',list:()=>keyList().map(k=>`${STK[k][0]} <b>${STK[k][1]}</b>`)},
+ {k:'color',t:'Color your map',say:'Color your map! Use the same color for a thing on the map and in the key. All houses one color, the pond blue, the trees green.',tip:'Color each thing the <b>same color</b> on the map AND in the key.',list:()=>keyList().map(k=>`${STK[k][0]} ${STK[k][1]}: ${COL[k]}`)}];
+const PDRAW=[
+ ()=>{head('Let\'s draw your map! ✏️','You will draw your map one step at a time. First watch Finn draw it. Then draw it on the screen. Then draw it on your real paper.');
+  $('#sb').innerHTML=`<div class="panel"><div style="font-size:80px">🦊✏️📄</div><div class="txt">We will draw your map <b>one step at a time</b>!<br>For each step:<br>1️⃣ 👀 Watch Finn draw it.<br>2️⃣ 👆 Trace the <b style="color:#ff8a00">orange dots</b> with your finger.<br>3️⃣ ✏️ Draw it on your <b>real paper</b>.</div></div>
+   <div class="panel"><div class="tag">Here is where we are going</div><div class="mapPic" style="border:none;box-shadow:none">${demoSVG('color').replace(/class="(dw|tw)"/g,'')}</div></div>${nav(true,"LET'S DRAW! ➜")}`;wireNav();
+  say('We will draw your map one step at a time. For each step, watch Finn draw it, trace the orange dots with your finger, then draw it on your real paper.')},
+ ...DSTEP.map((d,n)=>()=>{const f=v=>typeof v==='function'?v():v;S.dpaper=S.dpaper||{};S.dtrace=S.dtrace||{};const lk=d.k;
+  head(`Step ${n+1} of 8: ${d.t}`,f(d.say));const items=d.list?d.list():[];
+  const pad=lk==='home'?['⭐']:lk==='compass'?['N','S','E','W']:[];
+  $('#sb').innerHTML=`<div class="panel"><div class="tag">👀 1. Watch Finn</div><div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap"><div class="mapPic" style="border:none;box-shadow:none;width:min(340px,70vw);margin:0">${demoSVG(lk)}</div><button class="big blue" id="again" style="min-height:60px;font-size:22px">🔁 WATCH<br>AGAIN</button></div><div class="txt" style="text-align:left">${f(d.tip)}</div>
+   ${items.length?`<div class="txt" style="text-align:left;font-size:20px">${items.map(t=>'• '+t).join('<br>')}</div>`:''}</div>
+   <div class="tag">👆 2. Trace the orange dots with your finger!</div>
+   <div style="position:relative" id="trWrap"><div id="padBox"></div></div>
+   <div class="meter"><i id="mbar"></i><span id="mtx"></span></div>
+   <div class="check" style="margin-top:14px"><span class="s" id="pS">${S.dpaper[lk]?'✅':'📄'}</span><span class="t">✏️ 3. Now draw it on your <b>real paper</b>.</span><button class="big ${S.dpaper[lk]?'gray':'gold'}" id="paper">${S.dpaper[lk]?'UNDO':'I DID IT!'}</button></div>
+   ${nav(S.dpaper[lk]&&S.dtrace[lk])}`;wireNav();
+  const upd=()=>{const ok=S.dpaper[lk]&&S.dtrace[lk],n=$('#nx');n.disabled=!ok;n.classList.toggle('pulse',!!ok)};
+  const check=()=>{const cv=$('#padBox canvas');if(!cv)return;const sc=traceScore(cv,lk),pc=Math.round(sc*100);$('#mbar').style.width=pc+'%';
+   if(sc>=.75){$('#mtx').textContent='✅ Great tracing!';if(!S.dtrace[lk]){S.dtrace[lk]=1;save();sfx('yay');coinAt($('#mbar'),3);say(S.dpaper[lk]?'Great tracing! Tap next.':'Great tracing! Now draw it on your real paper, then tap I did it.')}}
+   else $('#mtx').textContent=lk==='color'?`Coloring: ${pc}%. Color inside each shape!`:`Tracing: ${pc}%. Keep going!`;upd()};
+  drawPad($('#padBox'),'map',pad,check);
+  const ov=document.createElement('div');ov.className='guide';ov.innerHTML=`<svg viewBox="0 0 400 300">${layer(lk).s.replace(/class="(dw|tw)"/g,'').replace(/pathLength="1"/g,'')}</svg>`;
+  const cv=$('#padBox canvas');cv.parentNode.style.position='relative';cv.insertAdjacentElement('afterend',ov);
+  const place=()=>{ov.style.left=cv.offsetLeft+4+'px';ov.style.top=cv.offsetTop+4+'px';ov.style.width=cv.clientWidth+'px';ov.style.height=cv.clientHeight+'px'};place();addEventListener('resize',place);
+  if(lk==='color'){const b=$(`#padBox [data-c="#2ecc71"]`);b&&b.click();$$('#padBox [data-s="24"]').forEach(x=>x.click())}
+  setTimeout(check,300);
+  $('#again').onclick=()=>{ac();const g=$('.now');const p=g.parentNode;g.remove();p.insertAdjacentHTML('beforeend',`<g class="now">${layer(lk).s}</g>`);say(f(d.say))};
+  $('#paper').onclick=()=>{ac();const was=S.dpaper[lk];S.dpaper[lk]=!was;save();const b=$('#paper');b.textContent=was?'I DID IT!':'UNDO';b.className='big '+(was?'gold':'gray');$('#pS').textContent=was?'📄':'✅';if(!was){sfx('yay');coinAt(b,3);say(S.dtrace[lk]?'Great job! Tap next for the next step.':'Great! Now trace the orange dots on the screen too.')}upd()};
+  say(f(d.say))}),
+ ()=>{head('You drew your map! 🎉','Look at your map! Hold up your paper. Does it have a title, a compass rose, your home, and a map key?');
+  $('#sb').innerHTML=`<div class="panel"><div class="txt">Your screen map:</div>${S.draw.map?`<img src="${S.draw.map}" style="width:100%;max-width:560px;border-radius:16px;border:4px solid #eee" alt="My drawn map">`:'<div class="txt">(You drew it all on paper!)</div>'}<div class="txt">📄 Now hold up your <b>paper map</b>. It should have:<br>📜 title &nbsp; 🧭 compass rose &nbsp; ⭐ your home &nbsp; 🔑 map key</div></div>${nav(true,'🎉 DONE!')}`;wireNav();
+  say('You drew your map! Hold up your paper. Does it have a title, a compass rose, your home, and a map key?')}];
 
 /* ================= 6. MAP CHECK (Noah's paper map vs rubric) ================= */
 function checkList(id,items){const P=S.paper=S.paper||{};P[id]=P[id]||[];
@@ -422,24 +547,32 @@ const P5=[
 
 /* ================= 7. MAP SHOW ================= */
 function rubricRows(){const P=S.paper||{},r=(P.rub||[]);return [
- {t:'Map: my home with other places around it',ok:!!r[2],go:5},
- {t:'Title: tells it is my neighborhood',ok:!!r[0],go:5},
- {t:'Compass rose: N, S, E, W all labeled',ok:!!r[1],go:5},
- {t:'Map key: a symbol for every feature (add road!)',ok:!!r[3]&&!!(P.fix||[])[0],go:5},
- {t:'Spelling and capitals are correct',ok:!!r[4],go:5}]}
-const P6=[()=>{head('Map Show! 🏆','Here is your map! Check the rubric.');const rows=rubricRows(),all=rows.every(x=>x.ok);
+ {t:'Map: my home with other places around it',ok:!!r[2],go:6},
+ {t:'Title: tells it is my neighborhood',ok:!!r[0],go:6},
+ {t:'Compass rose: N, S, E, W all labeled',ok:!!r[1],go:6},
+ {t:'Map key: a symbol for every feature (add road!)',ok:!!r[3]&&!!(P.fix||[])[0],go:6},
+ {t:'Spelling and capitals are correct',ok:!!r[4],go:6}]}
+function shrink(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1400,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(file)}
+function myPic(){return S.photo||S.draw.map||''}
+function download(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const P6=[()=>{head('Map Show! 🏆','Here is YOUR map! Check the rubric, then save it to turn in.');const rows=rubricRows(),all=rows.every(x=>x.ok);
  $('#sb').innerHTML=`<div class="ttl" style="font-size:clamp(40px,9vw,76px)">MAP SHOW! 🏆</div>
   <h2 style="color:#fff;text-shadow:0 3px 0 #2c6a35">✅ Rubric check (20 points)</h2>${rows.map(x=>`<div class="check"><span class="s">${x.ok?'✅':'⬜'}</span><span class="t">${x.t}</span>${x.ok?'':`<button class="big pink" data-g="${x.go}">Fix it</button>`}</div>`).join('')}
-  <h2 style="color:#fff;text-shadow:0 3px 0 #2c6a35">🗺️ My real map</h2><div class="mapPic"><img src="img/noah-map.jpg" alt="Noah's map"></div>
-  ${S.done[4]?`<h2 style="color:#fff;text-shadow:0 3px 0 #2c6a35">🧱 My game map</h2>${myMapHTML()}`:''}
-  <button class="big gold" id="printBtn">🖨️ PRINT MY MAP</button>
-  <div class="navrow"><button class="big gray" id="bk">◀ BACK</button>${all&&!S.done[6]?'<button class="big green pulse" id="nx">🏆 ALL DONE!</button>':''}</div>`;
+  <h2 style="color:#fff;text-shadow:0 3px 0 #2c6a35">📸 My paper map</h2>
+  <div class="panel">${S.photo?`<img src="${S.photo}" style="width:100%;max-width:600px;border-radius:16px" alt="Photo of my paper map">`:'<div class="txt">Take a picture of your paper map and add it here!</div>'}
+   <label class="big blue" style="cursor:pointer">📷 ${S.photo?'NEW PHOTO':'ADD PHOTO OF MY MAP'}<input type="file" accept="image/*" capture="environment" id="ph" style="display:none"></label></div>
+  ${S.draw.map?`<h2 style="color:#fff;text-shadow:0 3px 0 #2c6a35">✏️ The map I drew in the game</h2><div class="panel"><img src="${S.draw.map}" style="width:100%;max-width:600px;border-radius:16px;border:3px solid #eee" alt="My drawn map"></div>`:''}
+  ${myPic()?`<button class="big green" id="dlBtn">⬇️ SAVE MY MAP</button><button class="big gold" id="printBtn">🖨️ PRINT MY MAP</button>`:'<div class="panel txt">Draw your map in room 4, or add a photo, to save it.</div>'}
+  <div class="panel txt" style="text-align:left">📤 <b>Turn it in:</b> tap <b>SAVE MY MAP</b>, then upload the picture to the drop box on page 4 of the lesson. Ask Mom or Dad to help!</div>
+  <div class="navrow"><button class="big gray" id="bk">◀ BACK</button>${all&&!S.done[7]?'<button class="big green pulse" id="nx">🏆 ALL DONE!</button>':''}</div>`;
  $('#bk').onclick=()=>{ac();show('map')};if($('#nx'))$('#nx').onclick=()=>{ac();next()};
  $$('[data-g]').forEach(b=>b.onclick=()=>{ac();goStage(+b.dataset.g)});
- $('#printBtn').onclick=()=>{ac();$('#printArea').innerHTML=`<h1>Finding Places Portfolio: My Neighborhood Map</h1><img src="img/noah-map.jpg">`;setTimeout(()=>window.print(),400)};
- say(all?'Your map is ready for the Map Show! Tap all done!':'Almost there! Tap fix it on the boxes without a check.')}];
+ $('#ph').onchange=e=>{const fl=e.target.files[0];if(!fl)return;shrink(fl,u=>{S.photo=u;save();sfx('yay');say('Great picture of your map!');renderPage()})};
+ if($('#dlBtn')){$('#dlBtn').onclick=()=>{ac();if(S.photo)download(S.photo,"Noah's Neighborhood Map (paper).jpg");if(S.draw.map)setTimeout(()=>download(S.draw.map,"Noah's Neighborhood Map (drawn).jpg"),S.photo?600:0);sfx('coin');say('Your map is saved!')};
+  $('#printBtn').onclick=()=>{ac();$('#printArea').innerHTML=`<h1>${esc(S.title||'My Neighborhood')}</h1>${[S.photo,S.draw.map].filter(Boolean).map(u=>`<img src="${u}" style="margin-bottom:12px">`).join('')}`;setTimeout(()=>window.print(),400)}}
+ say(all?'Your map is ready! Save it and turn it in. Then tap all done!':'Almost there! Tap fix it on the boxes without a check.')}];
 
-const PAGES=[P0,P1,P2,P3,P4,P5,P6];
+const PAGES=[P0,P1,P4,PDRAW,P2,P3,P5,P6];
 /* ---------- grown-ups menu ---------- */
 (()=>{const NAME="Map Maker",b=document.getElementById('reset');b.title='Grown-ups';
  const st=document.createElement('style');st.textContent="#reset{width:56px!important;height:56px!important;font-size:28px!important;background:rgba(255,255,255,.85)!important;box-shadow:0 4px 0 rgba(0,0,0,.15)}#gm{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}#gm.on{display:flex}#gm .gb{background:#fff;border-radius:30px;padding:22px;max-width:480px;width:100%;text-align:center;color:#222;box-shadow:0 10px 0 rgba(0,0,0,.2);max-height:92vh;overflow:auto}#gm h2{margin:0 0 6px;font-size:30px}#gm p,#gm li{font-size:19px;margin:6px 0;line-height:1.35;text-align:left}#gm button{display:block;width:100%;margin:10px 0;padding:16px;border-radius:20px;font-family:inherit;font-size:22px;font-weight:700;border:4px solid #fff;box-shadow:0 5px 0 rgba(0,0,0,.18);cursor:pointer}#gm .a{background:#2a9df4;color:#fff}#gm .r{background:#ff5a4f;color:#fff}#gm .c{background:#eee;color:#333}#gm small{color:#777;font-size:15px}";document.head.appendChild(st);
@@ -453,7 +586,7 @@ const PAGES=[P0,P1,P2,P3,P4,P5,P6];
   if(k==='close')m.classList.remove('on');else if(k==='new')fresh();else if(k==='reset')ask();else if(k==='main')main();else if(k==='sup')sup();
   else if(k==='yes'){try{localStorage.removeItem(KEY)}catch(_){}fresh()}})})();
 hud();
-const VER='2026-12-16a';window.GAMEVER=VER;
+const VER='2026-12-16b';window.GAMEVER=VER;
 $('#verTag').textContent='Version '+VER;
 function checkUpdate(){fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='([^']+)'/);
  if(m&&m[1]!==VER){let tried=null;try{tried=sessionStorage.getItem('mmReload')}catch(_){}if(tried===m[1])return;try{sessionStorage.setItem('mmReload',m[1])}catch(_){}location.replace(location.pathname+'?v='+m[1])}}).catch(()=>{})}
